@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DrugCategoryController;
+use App\Http\Controllers\DrugController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -53,5 +54,6 @@ Route::middleware('auth')->group(function () {
     
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::resource('categories', DrugCategoryController::class)->except('show');
+        Route::resource('drugs', DrugController::class)->except('show');
         });
 });

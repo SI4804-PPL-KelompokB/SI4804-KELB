@@ -12,14 +12,14 @@
         th,td{text-align:left;padding:10px;border-bottom:1px solid #e5e9ec}
         .btn{display:inline-block;padding:7px 14px;border-radius:6px;border:0;background:#0d9373;color:#fff;text-decoration:none;cursor:pointer;font-size:14px}
         .btn-gray{background:#6b7c85}.btn-red{background:#c0392b}
-        input{width:100%;padding:8px;border:1px solid #c9d1d6;border-radius:6px;box-sizing:border-box}
+        input,select,textarea{width:100%;padding:8px;border:1px solid #c9d1d6;border-radius:6px;box-sizing:border-box}
         label{display:block;margin:14px 0 4px;font-weight:600}
         .ok{background:#e3f6ef;color:#0b6b52;padding:10px;border-radius:6px;margin-bottom:14px}
         .err{background:#fdeaea;color:#a12b20;padding:10px;border-radius:6px;margin-bottom:14px}
     </style>
 </head>
 <body><div class="wrap"><div class="card">
-    <p><a href="{{ route('admin.dashboard') }}">&larr; Kembali ke dashboard</a></p>
+    <p><a class="btn btn-gray" href="@yield('back_url', route('admin.dashboard'))" title="Kembali">&lt;</a></p>
     <h2>@yield('title')</h2>
     @if(session('success'))<div class="ok">{{ session('success') }}</div>@endif
     @if(session('error'))<div class="err">{{ session('error') }}</div>@endif

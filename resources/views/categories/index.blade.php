@@ -3,11 +3,12 @@
 @section('content')
 <p><a class="btn" href="{{ route('categories.create') }}">+ Tambah kategori</a></p>
 <table>
-    <tr><th>Nama</th><th>Aksi</th></tr>
+    <tr><th>Nama</th></tr>
     @forelse($categories as $c)
     <tr>
         <td>{{ $c->name }}</td>
         <td>
+            <a class="btn" href="{{ route('drugs.index', ['category_id' => $c->id]) }}">Cek obat</a>
             <a class="btn btn-gray" href="{{ route('categories.edit', $c) }}">Ubah</a>
             <form method="POST" action="{{ route('categories.destroy', $c) }}" style="display:inline"
                   onsubmit="return confirm('Hapus kategori ini?')">
