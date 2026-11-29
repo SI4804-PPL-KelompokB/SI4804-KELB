@@ -23,21 +23,49 @@
 
             <!-- Tombol Keluar Langsung di Banner -->
             <div class="flex items-center gap-3">
-                <form action="{{ route('logout') }}" method="POST">
-                    @csrf
-                    <button
-                        type="submit"
-                        onclick="return confirm('Apakah Anda yakin ingin keluar?')"
-                        class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold shadow-xs hover:shadow transition flex items-center gap-2 cursor-pointer"
-                    >
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                        </svg>
-                        <span>Uji Keluar (Logout)</span>
-                    </button>
-                </form>
+                <a href="{{ route('stocks.index') }}"
+                    class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-xs hover:shadow transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                    </svg>
+                    <span>Kelola Stok</span>
+                </a>
             </div>
         </div>
+    </div>
+
+            @php
+            $faskesId = auth()->user()->faskes_id;
+            $stokSaya = \App\Models\Stock::where('faskes_id', $faskesId);
+
+            $jenisObat    = (clone $stokSaya)->distinct()->count('drug_id');
+            $totalJumlah  = (clone $stokSaya)->sum('quantity');
+            $perluPerhatian = (clone $stokSaya)
+                ->whereDate('expiry_date', '<=', now()->addDays(30))
+                ->count();
+            @endphp
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-6">
+        <a href="{{ route('stocks.index') }}"
+            class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs hover:shadow transition">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Jenis obat di stok</p>
+        <p class="mt-2 text-3xl font-extrabold text-slate-900">{{ $jenisObat }}</p>
+        <p class="mt-1 text-xs text-slate-500">Macam obat yang dimiliki</p>
+        </a>
+
+        <a href="{{ route('stocks.index') }}"
+            class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs hover:shadow transition">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total jumlah stok</p>
+        <p class="mt-2 text-3xl font-extrabold text-slate-900">{{ number_format($totalJumlah) }}</p>
+        <p class="mt-1 text-xs text-slate-500">Seluruh unit tercatat</p>
+        </a>
+
+        <a href="{{ route('stocks.index') }}"
+            class="bg-white rounded-2xl border {{ $perluPerhatian > 0 ? 'border-amber-300' : 'border-slate-200' }} p-6 shadow-xs hover:shadow transition">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Perlu perhatian</p>
+        <p class="mt-2 text-3xl font-extrabold {{ $perluPerhatian > 0 ? 'text-amber-600' : 'text-slate-900' }}">{{ $perluPerhatian }}</p>
+        <p class="mt-1 text-xs text-slate-500">Kedaluwarsa atau kurang dari 30 hari</p>
+        </a>
     </div>
 
     <!-- Informasi Status Autentikasi Pengguna & Sesi Aktif -->

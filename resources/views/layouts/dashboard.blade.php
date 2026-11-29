@@ -44,11 +44,21 @@
             <div class="flex items-center gap-3">
                 
                 @php
-                    $isAdmin = auth()->user()->hasRole('admin');
+                    $user = auth()->user();
+                    if ($user->hasRole('admin')) {
+                        $plusUrl   = route('categories.index');
+                        $plusTitle = 'Kelola Kategori Obat';
+                    } elseif ($user->hasRole('faskes') || $user->hasRole('penyedia')) {
+                        $plusUrl   = route('stocks.index');
+                        $plusTitle = 'Kelola Stok Obat';
+                    } else {
+                        $plusUrl   = route('dashboard');
+                        $plusTitle = 'Dashboard';
+                    }
                 @endphp
                 <div class="flex items-center gap-2.5">
-                    <a href="{{ $isAdmin ? route('categories.index') : route('dashboard') }}"
-                       title="{{ $isAdmin ? 'Kelola Kategori Obat' : 'Dashboard' }}"
+                    <a href="{{ $plusUrl }}"
+                        title="{{ $plusTitle }}"
                        class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 flex items-center justify-center shadow-sm hover:from-emerald-600 hover:to-teal-600 transition">
                         <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />

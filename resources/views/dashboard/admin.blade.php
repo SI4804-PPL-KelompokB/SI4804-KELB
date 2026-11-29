@@ -21,24 +21,53 @@
                 </p>
             </div>
 
-            <!-- Tombol Keluar Langsung di Banner -->
+            <!-- Tombol Kelola Obat -->
             <div class="flex items-center gap-3">
-                <form action="{{ route('logout') }}" method="POST">
-                    @csrf
-                    <button
-                        type="submit"
-                        onclick="return confirm('Apakah Anda yakin ingin keluar?')"
-                        class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold shadow-xs hover:shadow transition flex items-center gap-2 cursor-pointer"
-                    >
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                        </svg>
-                        <span>Uji Keluar (Logout)</span>
-                    </button>
-                </form>
+                <a href="{{ route('categories.index') }}"
+                    class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-xs hover:shadow transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                </svg>
+                <span>Kelola Obat</span>
+                </a>
             </div>
         </div>
     </div>
+
+                @php
+                $jumlahKategori = \App\Models\DrugCategory::count();
+                $jumlahObat     = \App\Models\Drug::count();
+                @endphp
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
+        <a href="{{ route('categories.index') }}"
+            class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs hover:shadow transition flex items-center justify-between">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Kategori Obat</p>
+            <p class="mt-2 text-3xl font-extrabold text-slate-900">{{ $jumlahKategori }}</p>
+            <p class="mt-1 text-xs text-slate-500">Kategori terdaftar</p>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+            </svg>
+        </div>
+        </a>
+
+        <a href="{{ route('drugs.index') }}"
+            class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs hover:shadow transition flex items-center justify-between">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Data Obat</p>
+            <p class="mt-2 text-3xl font-extrabold text-slate-900">{{ $jumlahObat }}</p>
+            <p class="mt-1 text-xs text-slate-500">Jenis obat terdaftar</p>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+        </div>
+            </a>
+        </div>
 
     <!-- Informasi Status Autentikasi Pengguna & Sesi Aktif -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">

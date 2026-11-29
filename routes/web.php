@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DrugCategoryController;
 use App\Http\Controllers\DrugController;
+use App\Http\Controllers\StockController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -56,4 +57,8 @@ Route::middleware('auth')->group(function () {
         Route::resource('categories', DrugCategoryController::class)->except('show');
         Route::resource('drugs', DrugController::class)->except('show');
         });
+    
+    Route::middleware('role:faskes,penyedia')->group(function () {
+        Route::resource('stocks', StockController::class)->except('show');
+    });
 });
