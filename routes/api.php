@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\FaskesController;
 use App\Http\Controllers\Api\InboxController;
 use App\Http\Controllers\Api\PenawaranController;
+use App\Http\Controllers\Api\PenawaranItemController;
 use App\Http\Controllers\Api\PermintaanController;
 use App\Http\Controllers\Api\PermintaanItemController;
 use App\Http\Controllers\Api\WilayahController;
@@ -76,6 +77,19 @@ Route::middleware('auth')->group(function () {
         Route::post('/penawaran', [PenawaranController::class, 'store']);
         Route::put('/penawaran/{id}', [PenawaranController::class, 'update']);
         Route::delete('/penawaran/{id}', [PenawaranController::class, 'destroy']);
+    });
+
+    // =========================================================================
+    // PBI-10: Pengelolaan Detail Item Obat Surplus
+    // =========================================================================
+    Route::middleware('role:faskes,dinkes,admin')->group(function () {
+        Route::get('/penawaran/{id}/items', [PenawaranItemController::class, 'index']);
+    });
+
+    Route::middleware('role:faskes')->group(function () {
+        Route::post('/penawaran/{id}/items', [PenawaranItemController::class, 'store']);
+        Route::put('/penawaran/items/{item_id}', [PenawaranItemController::class, 'update']);
+        Route::delete('/penawaran/items/{item_id}', [PenawaranItemController::class, 'destroy']);
     });
 });
 
