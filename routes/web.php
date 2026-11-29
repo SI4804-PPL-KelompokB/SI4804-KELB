@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DrugCategoryController;
+use App\Http\Controllers\FaskesController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\PenawaranController;
@@ -92,6 +93,24 @@ Route::middleware('auth')->group(function () {
         Route::post('/wilayah', [WilayahController::class, 'store'])->name('wilayah.store');
         Route::put('/wilayah/{id}', [WilayahController::class, 'update'])->name('wilayah.update');
         Route::delete('/wilayah/{id}', [WilayahController::class, 'destroy'])->name('wilayah.destroy');
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-02: Manajemen Data Fasilitas Kesehatan
+    |--------------------------------------------------------------------------
+    | READ  → semua role yang terautentikasi (admin, dinkes, faskes, penyedia)
+    | WRITE → hanya admin dan dinkes
+    |
+    | Catatan: Laravel kadang salah singularisasi 'faskes' → 'faske',
+    | sehingga parameter route disetel manual dengan ->parameters().
+    */
+    Route::get('/faskes', [FaskesController::class, 'index'])->name('faskes.index');
+
+    Route::middleware('role:admin,dinkes')->group(function () {
+        Route::resource('faskes', FaskesController::class)
+            ->only(['store', 'update', 'destroy'])
+            ->parameters(['faskes' => 'faskes']);
     });
 
     /*

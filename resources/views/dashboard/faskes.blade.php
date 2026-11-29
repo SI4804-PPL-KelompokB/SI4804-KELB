@@ -126,7 +126,7 @@
                     </div>
                     <div>
                         <span class="text-slate-400 block text-[11px]">Wilayah:</span>
-                        <span class="text-slate-700">{{ $user->faskes->kota }}</span>
+                        <span class="text-slate-700">{{ $user->faskes->wilayah->nama_wilayah ?? $user->faskes->kota }}</span>
                     </div>
                 </div>
             @else

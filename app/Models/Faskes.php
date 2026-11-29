@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Faskes extends Model
@@ -18,7 +19,30 @@ class Faskes extends Model
         'alamat',
         'kota',
         'telepon',
+        'wilayah_id', // PBI-02: relasi ke zona wilayah
+        'latitude',   // PBI-02: koordinat opsional
+        'longitude',
     ];
+
+    /**
+     * Jenis faskes yang diizinkan (sinkron dengan StoreFaskesRequest).
+     */
+    public const JENIS = [
+        'Puskesmas',
+        'Rumah Sakit',
+        'Klinik',
+        'Gudang Farmasi',
+    ];
+
+    // ── Relasi ───────────────────────────────────────────────────
+
+    /**
+     * PBI-02: Faskes berada dalam satu wilayah/zona.
+     */
+    public function wilayah(): BelongsTo
+    {
+        return $this->belongsTo(Wilayah::class, 'wilayah_id');
+    }
 
     /**
      * Get the users associated with this faskes.
@@ -44,3 +68,4 @@ class Faskes extends Model
         return $this->hasMany(Kendaraan::class, 'faskes_id');
     }
 }
+
