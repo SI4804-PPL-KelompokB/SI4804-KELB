@@ -1,4 +1,4 @@
-﻿@extends('layouts.dashboard')
+@extends('layouts.dashboard')
 
 @section('title', 'Penawaran Surplus - MedStock.id')
 
@@ -368,11 +368,17 @@
                 actionCol = isEditable
                     ? `<td class="px-6 py-4">
                            <div class="flex items-center justify-center gap-2">
+                               <a href="/penawaran/${Number(item.id)}/items" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-semibold cursor-pointer">Detail Item</a>
                                <button type="button" onclick="openEditModal(${Number(item.id)})" class="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-700 text-xs font-semibold cursor-pointer">Edit Catatan</button>
                                <button type="button" onclick="openDeleteModal(${Number(item.id)})" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-semibold cursor-pointer">Hapus</button>
                            </div>
                        </td>`
-                    : `<td class="px-6 py-4 text-center"><span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 text-[11px] font-medium">Terkunci</span></td>`;
+                    : `<td class="px-6 py-4 text-center">
+                           <div class="flex items-center justify-center gap-2">
+                               <a href="/penawaran/${Number(item.id)}/items" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-semibold cursor-pointer">Detail Item</a>
+                               <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 text-[11px] font-medium">Terkunci</span>
+                           </div>
+                       </td>`;
             }
 
             return `

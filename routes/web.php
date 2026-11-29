@@ -7,6 +7,7 @@ use App\Http\Controllers\FaskesController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\PenawaranController;
+use App\Http\Controllers\PenawaranItemController;
 use App\Http\Controllers\PermintaanController;
 use App\Http\Controllers\WilayahController;
 use Illuminate\Support\Facades\Route;
@@ -132,6 +133,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/penawaran', [PenawaranController::class, 'index'])
         ->middleware('role:faskes,dinkes,admin')
         ->name('penawaran.index');
+
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-10: Pengelolaan Detail Item Obat Surplus (Antarmuka Web)
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/penawaran/{penawaran_id}/items', [PenawaranItemController::class, 'index'])
+        ->middleware('role:faskes,dinkes,admin')
+        ->name('penawaran.items.index');
 
     /*
     |--------------------------------------------------------------------------
