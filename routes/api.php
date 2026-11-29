@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\PenawaranController;
 use App\Http\Controllers\Api\PenawaranItemController;
 use App\Http\Controllers\Api\PermintaanController;
 use App\Http\Controllers\Api\PermintaanItemController;
+use App\Http\Controllers\Api\RekomendasiController;
 use App\Http\Controllers\Api\UrgensiController;
 use App\Http\Controllers\Api\WilayahController;
 use Illuminate\Support\Facades\Route;
@@ -121,5 +122,26 @@ Route::middleware('auth')->group(function () {
         Route::post('/urgensi', [UrgensiController::class, 'store']);
         Route::put('/urgensi/{id}', [UrgensiController::class, 'update']);
         Route::delete('/urgensi/{id}', [UrgensiController::class, 'destroy']);
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
+| PBI-12: Rekomendasi & Pencocokan Distribusi Obat
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth')->group(function () {
+    Route::middleware('role:admin,dinkes,faskes')->group(function () {
+        Route::get('/rekomendasi-distribusi', [RekomendasiController::class, 'rekomendasiDistribusi']);
+        Route::get('/permintaan/{id}/rekomendasi', [RekomendasiController::class, 'forPermintaan']);
+        Route::get('/rekomendasi', [RekomendasiController::class, 'index']);
+        Route::get('/rekomendasi/{id}', [RekomendasiController::class, 'show']);
+        Route::patch('/rekomendasi/{id}/status', [RekomendasiController::class, 'updateStatus']);
+    });
+
+    Route::middleware('role:admin,dinkes')->group(function () {
+        Route::post('/rekomendasi', [RekomendasiController::class, 'store']);
+        Route::put('/rekomendasi/{id}', [RekomendasiController::class, 'update']);
+        Route::delete('/rekomendasi/{id}', [RekomendasiController::class, 'destroy']);
     });
 });

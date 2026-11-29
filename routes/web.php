@@ -9,6 +9,7 @@ use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\PenawaranController;
 use App\Http\Controllers\PenawaranItemController;
 use App\Http\Controllers\PermintaanController;
+use App\Http\Controllers\RekomendasiController;
 use App\Http\Controllers\UrgensiController;
 use App\Http\Controllers\WilayahController;
 use Illuminate\Support\Facades\Route;
@@ -167,4 +168,13 @@ Route::middleware('auth')->group(function () {
         Route::put('/urgensi/{id}', [UrgensiController::class, 'update'])->name('urgensi.update');
         Route::delete('/urgensi/{id}', [UrgensiController::class, 'destroy'])->name('urgensi.destroy');
     });
+
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-12: Rekomendasi & Pencocokan Distribusi Obat (Antarmuka Web)
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/rekomendasi-distribusi', [RekomendasiController::class, 'index'])
+        ->middleware('role:admin,dinkes,faskes')
+        ->name('rekomendasi.index');
 });
