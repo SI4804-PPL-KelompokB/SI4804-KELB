@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\PenawaranController;
 use App\Http\Controllers\Api\PenawaranItemController;
 use App\Http\Controllers\Api\PermintaanController;
 use App\Http\Controllers\Api\PermintaanItemController;
+use App\Http\Controllers\Api\UrgensiController;
 use App\Http\Controllers\Api\WilayahController;
 use Illuminate\Support\Facades\Route;
 
@@ -105,4 +106,20 @@ Route::middleware('auth')->group(function () {
     Route::get('/inbox/{id}', [InboxController::class, 'show']);
     Route::put('/inbox/{id}', [InboxController::class, 'update']);
     Route::delete('/inbox/{id}', [InboxController::class, 'destroy']);
+});
+
+/*
+|--------------------------------------------------------------------------
+| PBI-11: Manajemen Master Tingkat Urgensi
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth')->group(function () {
+    Route::get('/urgensi', [UrgensiController::class, 'index']);
+    Route::get('/urgensi/{id}', [UrgensiController::class, 'show']);
+
+    Route::middleware('role:admin,dinkes')->group(function () {
+        Route::post('/urgensi', [UrgensiController::class, 'store']);
+        Route::put('/urgensi/{id}', [UrgensiController::class, 'update']);
+        Route::delete('/urgensi/{id}', [UrgensiController::class, 'destroy']);
+    });
 });
