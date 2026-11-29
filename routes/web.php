@@ -9,6 +9,7 @@ use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\PenawaranController;
 use App\Http\Controllers\PenawaranItemController;
 use App\Http\Controllers\PermintaanController;
+use App\Http\Controllers\UrgensiController;
 use App\Http\Controllers\WilayahController;
 use Illuminate\Support\Facades\Route;
 
@@ -153,4 +154,17 @@ Route::middleware('auth')->group(function () {
     Route::post('/inbox', [InboxController::class, 'store'])->name('inbox.store');
     Route::put('/inbox/{id}', [InboxController::class, 'update'])->name('inbox.update');
     Route::delete('/inbox/{id}', [InboxController::class, 'destroy'])->name('inbox.destroy');
+
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-11: Manajemen Master Tingkat Urgensi
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/urgensi', [UrgensiController::class, 'index'])->name('urgensi.index');
+
+    Route::middleware('role:admin,dinkes')->group(function () {
+        Route::post('/urgensi', [UrgensiController::class, 'store'])->name('urgensi.store');
+        Route::put('/urgensi/{id}', [UrgensiController::class, 'update'])->name('urgensi.update');
+        Route::delete('/urgensi/{id}', [UrgensiController::class, 'destroy'])->name('urgensi.destroy');
+    });
 });

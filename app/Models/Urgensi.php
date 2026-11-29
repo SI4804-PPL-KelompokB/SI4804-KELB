@@ -38,4 +38,9 @@ class Urgensi extends Model
     {
         return $this->hasMany(Permintaan::class, 'urgensi_id');
     }
+
+    public function isReferenced(): bool
+    {
+        return $this->permintaan()->exists();
+    }
 }
