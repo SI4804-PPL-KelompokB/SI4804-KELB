@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\FaskesController;
 use App\Http\Controllers\Api\InboxController;
 use App\Http\Controllers\Api\PenawaranController;
 use App\Http\Controllers\Api\PermintaanController;
@@ -28,6 +29,18 @@ Route::middleware('auth')->group(function () {
         Route::post('/wilayah', [WilayahController::class, 'store']);
         Route::put('/wilayah/{id}', [WilayahController::class, 'update']);
         Route::delete('/wilayah/{id}', [WilayahController::class, 'destroy']);
+    });
+
+    // =========================================================================
+    // PBI-02: Manajemen Data Fasilitas Kesehatan
+    // =========================================================================
+    Route::get('/faskes', [FaskesController::class, 'index']);
+    Route::get('/faskes/{id}', [FaskesController::class, 'show']);
+
+    Route::middleware('role:admin,dinkes')->group(function () {
+        Route::post('/faskes', [FaskesController::class, 'store']);
+        Route::put('/faskes/{id}', [FaskesController::class, 'update']);
+        Route::delete('/faskes/{id}', [FaskesController::class, 'destroy']);
     });
 
     // =========================================================================

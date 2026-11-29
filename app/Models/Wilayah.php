@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Wilayah extends Model
 {
@@ -17,26 +18,21 @@ class Wilayah extends Model
     ];
 
     /**
-     * Relasi ke Fasilitas Kesehatan (Faskes).
-     * FK wilayah_id akan ditambahkan ke tabel faskes pada PBI-02.
-     * Method ini disiapkan agar PBI-02 cukup menambahkan kolom FK tanpa mengubah model ini.
-     *
-     * @see PBI-02: Manajemen Profil Fasilitas Kesehatan
+     * PBI-02: Relasi ke Fasilitas Kesehatan (Faskes).
+     * Kolom wilayah_id ditambahkan ke tabel faskes pada PBI-02.
      */
-    // public function faskes(): HasMany
-    // {
-    //     return $this->hasMany(Faskes::class, 'wilayah_id');
-    // }
+    public function faskes(): HasMany
+    {
+        return $this->hasMany(Faskes::class, 'wilayah_id');
+    }
 
     /**
      * Memeriksa apakah wilayah masih direferensikan oleh entitas lain.
      * Digunakan untuk proteksi hapus (pencegahan orphan deletion).
-     * Setelah PBI-02 menambahkan FK, kondisi ini akan berfungsi via relasi.
      */
     public function isReferenced(): bool
     {
-        // Setelah PBI-02: return $this->faskes()->exists();
-        // Saat ini tabel faskes belum memiliki wilayah_id, jadi selalu false.
-        return false;
+        return $this->faskes()->exists();
     }
 }
+
