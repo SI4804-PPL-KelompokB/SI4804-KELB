@@ -737,7 +737,7 @@
             const itemsButton = `
                 <button
                     type="button"
-                    onclick="openItemsModal(${Number(item.id)}, ${JSON.stringify(String(item.status || ''))})"
+                    onclick="openItemsModal(${Number(item.id)}, '${escapeHtml(String(item.status || ''))}')"
                     class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-semibold transition cursor-pointer"
                     title="Lihat atau kelola detail item obat"
                 >
@@ -1164,3 +1164,4 @@
 </script>
 @endpush
 @endsection
+
