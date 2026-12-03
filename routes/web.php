@@ -8,6 +8,7 @@ use App\Http\Controllers\InboxController;
 use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\PenawaranController;
 use App\Http\Controllers\PenawaranItemController;
+use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\PermintaanController;
 use App\Http\Controllers\RekomendasiController;
 use App\Http\Controllers\UrgensiController;
@@ -177,4 +178,19 @@ Route::middleware('auth')->group(function () {
     Route::get('/rekomendasi-distribusi', [RekomendasiController::class, 'index'])
         ->middleware('role:admin,dinkes,faskes')
         ->name('rekomendasi.index');
+
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-20: Pengelolaan Papan Pengumuman Info Darurat (Briantara Pradhipta)
+    |--------------------------------------------------------------------------
+    | READ  → semua role yang terautentikasi
+    | WRITE → hanya admin dan dinkes (F21)
+    */
+    Route::get('/pengumuman', [PengumumanController::class, 'index'])->name('pengumuman.index');
+
+    Route::middleware('role:admin,dinkes')->group(function () {
+        Route::post('/pengumuman', [PengumumanController::class, 'store'])->name('pengumuman.store');
+        Route::put('/pengumuman/{id}', [PengumumanController::class, 'update'])->name('pengumuman.update');
+        Route::delete('/pengumuman/{id}', [PengumumanController::class, 'destroy'])->name('pengumuman.destroy');
+    });
 });

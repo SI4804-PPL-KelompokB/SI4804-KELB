@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             InboxSeeder::class,
             KendaraanSeeder::class,
+            PengumumanSeeder::class,
         ]);
     }
 }
