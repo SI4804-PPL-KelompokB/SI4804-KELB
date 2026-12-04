@@ -91,6 +91,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Relasi ke papan pengumuman info darurat yang dibuat pengguna (PBI-20)
+     */
+    public function pengumuman(): HasMany
+    {
+        return $this->hasMany(Pengumuman::class, 'user_id');
+    }
+
+    /**
      * Memeriksa apakah pengguna memiliki peran tertentu
      * Sesuai rancangan Class Diagram subbab 4.4: +hasRole(r)
      */

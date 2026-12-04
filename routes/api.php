@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\FaskesController;
 use App\Http\Controllers\Api\InboxController;
 use App\Http\Controllers\Api\PenawaranController;
 use App\Http\Controllers\Api\PenawaranItemController;
+use App\Http\Controllers\Api\PengumumanController;
 use App\Http\Controllers\Api\PermintaanController;
 use App\Http\Controllers\Api\PermintaanItemController;
 use App\Http\Controllers\Api\RekomendasiController;
@@ -143,5 +144,23 @@ Route::middleware('auth')->group(function () {
         Route::post('/rekomendasi', [RekomendasiController::class, 'store']);
         Route::put('/rekomendasi/{id}', [RekomendasiController::class, 'update']);
         Route::delete('/rekomendasi/{id}', [RekomendasiController::class, 'destroy']);
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
+| PBI-20: Pengelolaan Papan Pengumuman Info Darurat (Briantara Pradhipta)
+|--------------------------------------------------------------------------
+| READ  → semua role yang terautentikasi (informasi krisis stok untuk faskes/penyedia)
+| WRITE → hanya admin dan dinkes (F21)
+*/
+Route::middleware('auth')->group(function () {
+    Route::get('/pengumuman', [PengumumanController::class, 'index']);
+    Route::get('/pengumuman/{id}', [PengumumanController::class, 'show']);
+
+    Route::middleware('role:admin,dinkes')->group(function () {
+        Route::post('/pengumuman', [PengumumanController::class, 'store']);
+        Route::put('/pengumuman/{id}', [PengumumanController::class, 'update']);
+        Route::delete('/pengumuman/{id}', [PengumumanController::class, 'destroy']);
     });
 });
