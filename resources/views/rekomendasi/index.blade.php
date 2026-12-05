@@ -422,6 +422,12 @@
                        <button type="button" onclick="ubahStatusRekomendasi(${r.id}, 'ditolak')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">Tolak</button>`
                     : '';
 
+                const shipmentLink = r.latest_persetujuan?.pengiriman?.id
+                    ? `<a href="/pengiriman/${r.latest_persetujuan.pengiriman.id}" class="inline-block px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold">${escapeHtml(r.latest_persetujuan.pengiriman.no_surat_jalan)}</a>`
+                    : (r.status === 'disetujui'
+                        ? `<a href="/pengiriman" class="inline-block px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-semibold">Surat Jalan &rarr;</a>`
+                        : '');
+
                 const deleteBtn = CAN_MANAGE
                     ? `<button type="button" onclick="hapusRekomendasi(${r.id})" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-semibold cursor-pointer">Hapus</button>`
                     : '';
@@ -438,7 +444,7 @@
                         </td>
                         <td class="px-5 py-3.5 font-extrabold text-teal-700">${r.skor_kecocokan ?? 0}</td>
                         <td class="px-5 py-3.5">${statusBadge}</td>
-                        <td class="px-5 py-3.5 text-right space-x-1.5 whitespace-nowrap">${decisionBtns} ${deleteBtn}</td>
+                        <td class="px-5 py-3.5 text-right space-x-1.5 whitespace-nowrap">${decisionBtns} ${shipmentLink} ${deleteBtn}</td>
                     </tr>
                 `;
             }).join('');

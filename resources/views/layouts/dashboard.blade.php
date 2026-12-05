@@ -145,12 +145,30 @@
         ];
     }
 
-    if ($userRole === 'penyedia') {
+    if (in_array($userRole, ['admin', 'dinkes', 'faskes', 'penyedia'], true)) {
+        $navItems[] = [
+            'label'  => 'Persetujuan Bantuan',
+            'route'  => 'persetujuan.index',
+            'active' => request()->routeIs('persetujuan.*'),
+            'icon'   => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />',
+        ];
+    }
+
+    if (in_array($userRole, ['penyedia', 'faskes'], true)) {
         $navItems[] = [
             'label' => 'Data Kendaraan',
             'route' => 'penyedia.kendaraan.index',
             'active' => request()->routeIs('penyedia.kendaraan.*'),
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />',
+            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />',
+        ];
+    }
+
+    if (in_array($userRole, ['admin', 'dinkes', 'faskes', 'penyedia'], true)) {
+        $navItems[] = [
+            'label'  => 'Surat Jalan Pengiriman',
+            'route'  => 'pengiriman.index',
+            'active' => request()->routeIs('pengiriman.*'),
+            'icon'   => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />',
         ];
     }
 @endphp

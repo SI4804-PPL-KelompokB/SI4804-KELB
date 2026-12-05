@@ -8,8 +8,10 @@ use App\Http\Controllers\InboxController;
 use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\PenawaranController;
 use App\Http\Controllers\PenawaranItemController;
+use App\Http\Controllers\PengirimanController;
 use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\PermintaanController;
+use App\Http\Controllers\PersetujuanController;
 use App\Http\Controllers\RekomendasiController;
 use App\Http\Controllers\UrgensiController;
 use App\Http\Controllers\WilayahController;
@@ -72,10 +74,10 @@ Route::middleware('auth')->group(function () {
 
     /*
     |--------------------------------------------------------------------------
-    | PBI-14: CRUD Data Kendaraan / Kurir Internal (Khusus Penyedia)
+    | PBI-14: CRUD Data Kendaraan / Kurir Internal (Penyedia & Faskes Penyuplai)
     |--------------------------------------------------------------------------
     */
-    Route::middleware('role:penyedia')->prefix('penyedia')->name('penyedia.')->group(function () {
+    Route::middleware('role:penyedia,faskes')->prefix('penyedia')->name('penyedia.')->group(function () {
         Route::get('/kendaraan', [KendaraanController::class, 'index'])->name('kendaraan.index');
         Route::get('/kendaraan/create', [KendaraanController::class, 'create'])->name('kendaraan.create');
         Route::post('/kendaraan', [KendaraanController::class, 'store'])->name('kendaraan.store');
@@ -178,6 +180,27 @@ Route::middleware('auth')->group(function () {
     Route::get('/rekomendasi-distribusi', [RekomendasiController::class, 'index'])
         ->middleware('role:admin,dinkes,faskes')
         ->name('rekomendasi.index');
+
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-13: Tanggapan / Persetujuan Bantuan (Antarmuka Web)
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/persetujuan', [PersetujuanController::class, 'index'])
+        ->middleware('role:admin,dinkes,faskes,penyedia')
+        ->name('persetujuan.index');
+
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-15: Surat Jalan / Pengiriman (Antarmuka Web)
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/pengiriman', [PengirimanController::class, 'index'])
+        ->middleware('role:admin,dinkes,faskes,penyedia')
+        ->name('pengiriman.index');
+    Route::get('/pengiriman/{id}', [PengirimanController::class, 'show'])
+        ->middleware('role:admin,dinkes,faskes,penyedia')
+        ->name('pengiriman.show');
 
     /*
     |--------------------------------------------------------------------------

@@ -30,7 +30,7 @@
                     </svg>
                     <span>Tambah Kendaraan</span>
                 </a>
-                <a href="{{ route('penyedia.dashboard') }}"
+                <a href="{{ route('dashboard') }}"
                    class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold border border-slate-200 transition flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />

@@ -1,0 +1,453 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StorePengirimanRequest;
+use App\Http\Requests\UpdatePengirimanRequest;
+use App\Models\Kendaraan;
+use App\Models\LogAktivitas;
+use App\Models\Pengiriman;
+use App\Models\Permintaan;
+use App\Models\Persetujuan;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * API Controller untuk Surat Jalan / Pengiriman Obat Darurat (PBI-15 / F16).
+ */
+class PengirimanController extends Controller
+{
+    private const API_RELATIONS = [
+        'persetujuan.rekomendasi.permintaan.faskes.wilayah',
+        'persetujuan.rekomendasi.permintaan.urgensi',
+        'persetujuan.rekomendasi.permintaan.items',
+        'persetujuan.rekomendasi.penyediaFaskes.wilayah',
+        'persetujuan.rekomendasi.penawaranItem.obat',
+        'kurir:id,faskes_id,nama_kurir,jenis_kendaraan,plat_nomor,nomor_telepon,status',
+        'user:id,name,jabatan,role',
+    ];
+
+    /**
+     * GET /api/pengiriman
+     * Menampilkan daftar surat jalan pengiriman.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if ($guardError = $this->guardActiveAccount($user)) {
+            return $guardError;
+        }
+
+        $query = Pengiriman::with(self::API_RELATIONS)->latest();
+
+        if ($user->hasRole('penyedia')) {
+            $faskesId = $user->faskes_id;
+            $query->whereHas('persetujuan.rekomendasi', fn ($q) => $q->where('penyedia_faskes_id', $faskesId));
+        } elseif ($user->hasRole('faskes')) {
+            $faskesId = $user->faskes_id;
+            $query->whereHas('persetujuan.rekomendasi', function ($q) use ($faskesId) {
+                $q->where('penyedia_faskes_id', $faskesId)
+                    ->orWhereHas('permintaan', fn ($pq) => $pq->where('faskes_id', $faskesId));
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->query('status'));
+        }
+
+        if ($request->filled('search')) {
+            $search = '%' . trim((string) $request->query('search')) . '%';
+            $query->where(function ($q) use ($search) {
+                $q->where('no_surat_jalan', 'like', $search)
+                    ->orWhere('instruksi', 'like', $search)
+                    ->orWhereHas('kurir', function ($kq) use ($search) {
+                        $kq->where('nama_kurir', 'like', $search)
+                            ->orWhere('plat_nomor', 'like', $search);
+                    })
+                    ->orWhereHas('persetujuan.rekomendasi.penyediaFaskes', fn ($fq) => $fq->where('nama_faskes', 'like', $search))
+                    ->orWhereHas('persetujuan.rekomendasi.permintaan.faskes', fn ($fq) => $fq->where('nama_faskes', 'like', $search));
+            });
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Daftar surat jalan pengiriman berhasil diambil.',
+            'data' => $query->get(),
+        ]);
+    }
+
+    /**
+     * POST /api/pengiriman
+     * Menerbitkan surat jalan pengiriman berdasarkan persetujuan bantuan yang disetujui.
+     */
+    public function store(StorePengirimanRequest $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $validated = $request->validated();
+
+        $persetujuan = Persetujuan::with([
+            'rekomendasi.permintaan.faskes',
+            'rekomendasi.penyediaFaskes',
+            'pengiriman',
+        ])->find($validated['persetujuan_id']);
+
+        if (! $persetujuan || ! $persetujuan->rekomendasi) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Data persetujuan bantuan tidak ditemukan.',
+            ], 404);
+        }
+
+        $rekomendasi = $persetujuan->rekomendasi;
+
+        if ($rekomendasi->penyedia_faskes_id !== $user->faskes_id) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Akses ditolak: hanya fasilitas penyedia yang menyetujui bantuan yang dapat menerbitkan surat jalan.',
+            ], 403);
+        }
+
+        if ($persetujuan->status !== Persetujuan::STATUS_DISETUJUI) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Surat jalan hanya dapat diterbitkan untuk persetujuan bantuan yang berstatus disetujui.',
+            ], 422);
+        }
+
+        if ($persetujuan->pengiriman()->exists()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Surat jalan pengiriman untuk persetujuan ini sudah diterbitkan sebelumnya.',
+            ], 422);
+        }
+
+        $kurir = Kendaraan::find($validated['kurir_id']);
+        if (! $kurir || $kurir->faskes_id !== $user->faskes_id) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Kurir/kendaraan yang dipilih bukan milik fasilitas penyedia Anda.',
+            ], 422);
+        }
+
+        if ($kurir->status !== 'aktif') {
+            return response()->json([
+                'status' => 'error',
+                'message' => "Kurir/kendaraan \"{$kurir->nama_kurir}\" berstatus \"{$kurir->status}\" dan tidak siap untuk pengiriman.",
+            ], 422);
+        }
+
+        $tglKirim = ! empty($validated['tgl_kirim'])
+            ? Carbon::parse($validated['tgl_kirim'])
+            : now();
+        $estimasiTiba = ! empty($validated['estimasi_tiba'])
+            ? Carbon::parse($validated['estimasi_tiba'])
+            : null;
+        $status = $validated['status'] ?? Pengiriman::STATUS_DIKIRIM;
+
+        $pengiriman = DB::transaction(function () use ($persetujuan, $kurir, $user, $validated, $tglKirim, $estimasiTiba, $status, $rekomendasi) {
+            $pengiriman = Pengiriman::create([
+                'persetujuan_id' => $persetujuan->id,
+                'kurir_id' => $kurir->id,
+                'user_id' => $user->id,
+                'no_surat_jalan' => Pengiriman::generateNoSuratJalan(),
+                'instruksi' => $validated['instruksi'] ?? null,
+                'tgl_kirim' => $tglKirim,
+                'estimasi_tiba' => $estimasiTiba,
+                'status' => $status,
+            ]);
+
+            $permintaan = $rekomendasi->permintaan;
+            if ($permintaan) {
+                $permintaanUpdate = ['pengiriman_id' => $pengiriman->id];
+                if ($status === Pengiriman::STATUS_DIKIRIM) {
+                    $permintaanUpdate['status'] = Permintaan::STATUS_DIKIRIM;
+                }
+                $permintaan->update($permintaanUpdate);
+            }
+
+            return $pengiriman;
+        });
+
+        $pengiriman->load(self::API_RELATIONS);
+
+        LogAktivitas::record(
+            'BUAT_SURAT_JALAN_PENGIRIMAN',
+            "Menerbitkan Surat Jalan {$pengiriman->no_surat_jalan} untuk Permintaan #{$rekomendasi->permintaan_id} dengan kurir '{$kurir->nama_kurir}' ({$kurir->plat_nomor}).",
+            'pengiriman',
+            $pengiriman->id,
+            $user->id,
+            $user->faskes_id
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Surat jalan {$pengiriman->no_surat_jalan} berhasil diterbitkan.",
+            'data' => $pengiriman,
+        ], 201);
+    }
+
+    /**
+     * GET /api/pengiriman/{id}
+     * Menampilkan detail surat jalan pengiriman.
+     */
+    public function show(Request $request, int $id): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if ($guardError = $this->guardActiveAccount($user)) {
+            return $guardError;
+        }
+
+        $query = Pengiriman::with(self::API_RELATIONS);
+
+        if ($user->hasRole('penyedia')) {
+            $faskesId = $user->faskes_id;
+            $query->whereHas('persetujuan.rekomendasi', fn ($q) => $q->where('penyedia_faskes_id', $faskesId));
+        } elseif ($user->hasRole('faskes')) {
+            $faskesId = $user->faskes_id;
+            $query->whereHas('persetujuan.rekomendasi', function ($q) use ($faskesId) {
+                $q->where('penyedia_faskes_id', $faskesId)
+                    ->orWhereHas('permintaan', fn ($pq) => $pq->where('faskes_id', $faskesId));
+            });
+        }
+
+        $pengiriman = $query->find($id);
+
+        if (! $pengiriman) {
+            return response()->json([
+                'status' => 'error',
+                'message' => "Surat jalan pengiriman dengan ID {$id} tidak ditemukan.",
+            ], 404);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Detail surat jalan pengiriman berhasil diambil.',
+            'data' => $pengiriman,
+        ]);
+    }
+
+    /**
+     * PUT /api/pengiriman/{id}
+     * Mengedit instruksi pengiriman (serta kurir/estimasi/status bila masih aktif).
+     */
+    public function update(UpdatePengirimanRequest $request, int $id): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $validated = $request->validated();
+
+        $pengiriman = Pengiriman::with(['persetujuan.rekomendasi.permintaan', 'kurir'])->find($id);
+
+        if (! $pengiriman) {
+            return response()->json([
+                'status' => 'error',
+                'message' => "Surat jalan pengiriman dengan ID {$id} tidak ditemukan.",
+            ], 404);
+        }
+
+        if ($guardError = $this->authorizeSupplierMutation($user, $pengiriman)) {
+            return $guardError;
+        }
+
+        if ($pengiriman->status === Pengiriman::STATUS_DITERIMA) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Surat jalan yang barangnya sudah diterima tidak dapat diubah.',
+            ], 422);
+        }
+
+        if (! empty($validated['kurir_id']) && (int) $validated['kurir_id'] !== $pengiriman->kurir_id) {
+            $newKurir = Kendaraan::find($validated['kurir_id']);
+            if (! $newKurir || $newKurir->faskes_id !== $user->faskes_id) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Kurir/kendaraan yang dipilih bukan milik fasilitas penyedia Anda.',
+                ], 422);
+            }
+            if ($newKurir->status !== 'aktif') {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => "Kurir/kendaraan \"{$newKurir->nama_kurir}\" berstatus \"{$newKurir->status}\" dan tidak siap bertugas.",
+                ], 422);
+            }
+        }
+
+        $tglKirim = array_key_exists('tgl_kirim', $validated) && $validated['tgl_kirim'] !== null
+            ? Carbon::parse($validated['tgl_kirim'])
+            : $pengiriman->tgl_kirim;
+        $estimasiTiba = array_key_exists('estimasi_tiba', $validated)
+            ? ($validated['estimasi_tiba'] !== null ? Carbon::parse($validated['estimasi_tiba']) : null)
+            : $pengiriman->estimasi_tiba;
+
+        if ($tglKirim && $estimasiTiba && $estimasiTiba->lt($tglKirim)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Estimasi tiba harus sama atau setelah tanggal kirim.',
+            ], 422);
+        }
+
+        DB::transaction(function () use ($pengiriman, $validated, $tglKirim, $estimasiTiba) {
+            $payload = [];
+            if (array_key_exists('instruksi', $validated)) {
+                $payload['instruksi'] = $validated['instruksi'];
+            }
+            if (array_key_exists('kurir_id', $validated)) {
+                $payload['kurir_id'] = (int) $validated['kurir_id'];
+            }
+            if (array_key_exists('tgl_kirim', $validated)) {
+                $payload['tgl_kirim'] = $tglKirim;
+            }
+            if (array_key_exists('estimasi_tiba', $validated)) {
+                $payload['estimasi_tiba'] = $estimasiTiba;
+            }
+            if (! empty($validated['status'])) {
+                $payload['status'] = $validated['status'];
+            }
+
+            $pengiriman->update($payload);
+
+            $permintaan = $pengiriman->persetujuan?->rekomendasi?->permintaan;
+            if ($permintaan && ! empty($validated['status'])) {
+                if (in_array($validated['status'], [Pengiriman::STATUS_DIKIRIM, Pengiriman::STATUS_DALAM_PERJALANAN], true)) {
+                    $permintaan->update(['status' => Permintaan::STATUS_DIKIRIM]);
+                } elseif ($validated['status'] === Pengiriman::STATUS_DITERIMA) {
+                    $permintaan->update(['status' => Permintaan::STATUS_DITERIMA]);
+                }
+            }
+        });
+
+        $pengiriman->load(self::API_RELATIONS);
+
+        LogAktivitas::record(
+            'UPDATE_SURAT_JALAN_PENGIRIMAN',
+            "Memperbarui Surat Jalan {$pengiriman->no_surat_jalan} (status: {$pengiriman->status}).",
+            'pengiriman',
+            $pengiriman->id,
+            $user->id,
+            $user->faskes_id
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Surat jalan {$pengiriman->no_surat_jalan} berhasil diperbarui.",
+            'data' => $pengiriman,
+        ]);
+    }
+
+    /**
+     * DELETE /api/pengiriman/{id}
+     * Menghapus surat jalan pengiriman jika barang belum diterima.
+     */
+    public function destroy(Request $request, int $id): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if ($guardError = $this->guardActiveAccount($user)) {
+            return $guardError;
+        }
+
+        $pengiriman = Pengiriman::with(['persetujuan.rekomendasi.permintaan'])->find($id);
+
+        if (! $pengiriman) {
+            return response()->json([
+                'status' => 'error',
+                'message' => "Surat jalan pengiriman dengan ID {$id} tidak ditemukan.",
+            ], 404);
+        }
+
+        if ($guardError = $this->authorizeSupplierMutation($user, $pengiriman)) {
+            return $guardError;
+        }
+
+        $permintaan = $pengiriman->persetujuan?->rekomendasi?->permintaan;
+
+        if (
+            $pengiriman->status === Pengiriman::STATUS_DITERIMA
+            || $permintaan?->status === Permintaan::STATUS_DITERIMA
+        ) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Surat jalan tidak dapat dihapus karena barang sudah diterima oleh faskes peminta.',
+            ], 422);
+        }
+
+        $noSuratJalan = $pengiriman->no_surat_jalan;
+
+        DB::transaction(function () use ($pengiriman, $permintaan) {
+            if ($permintaan && $permintaan->pengiriman_id === $pengiriman->id) {
+                $permintaanUpdate = ['pengiriman_id' => null];
+                if ($permintaan->status === Permintaan::STATUS_DIKIRIM) {
+                    $permintaanUpdate['status'] = Permintaan::STATUS_DISETUJUI;
+                }
+                $permintaan->update($permintaanUpdate);
+            }
+
+            $pengiriman->delete();
+        });
+
+        LogAktivitas::record(
+            'HAPUS_SURAT_JALAN_PENGIRIMAN',
+            "Menghapus Surat Jalan {$noSuratJalan}.",
+            'pengiriman',
+            $id,
+            $user->id,
+            $user->faskes_id
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Surat jalan {$noSuratJalan} berhasil dihapus.",
+            'data' => null,
+        ]);
+    }
+
+    private function authorizeSupplierMutation(User $user, Pengiriman $pengiriman): ?JsonResponse
+    {
+        $rekomendasi = $pengiriman->persetujuan?->rekomendasi;
+
+        if ($rekomendasi && $rekomendasi->penyedia_faskes_id === $user->faskes_id) {
+            return null;
+        }
+
+        if ($rekomendasi && $rekomendasi->permintaan?->faskes_id === $user->faskes_id) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Akses ditolak: faskes peminta tidak dapat mengubah atau menghapus surat jalan penyedia.',
+            ], 403);
+        }
+
+        return response()->json([
+            'status' => 'error',
+            'message' => "Surat jalan pengiriman dengan ID {$pengiriman->id} tidak ditemukan.",
+        ], 404);
+    }
+
+    private function guardActiveAccount(User $user): ?JsonResponse
+    {
+        if (! $user->is_active) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Akun Anda tidak aktif. Hubungi administrator sistem.',
+            ], 403);
+        }
+
+        if ($user->hasRole(['penyedia', 'faskes']) && $user->faskes_id === null) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Akun Anda belum terhubung dengan fasilitas kesehatan.',
+            ], 403);
+        }
+
+        return null;
+    }
+}
