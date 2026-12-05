@@ -39,6 +39,26 @@
     <!-- Operational Module Hub -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <a
+            href="{{ route('persetujuan.index') }}"
+            class="group bg-white rounded-2xl p-6 border border-slate-200/80 hover:border-teal-300 shadow-2xs hover:shadow-sm transition flex items-start gap-4"
+        >
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center shrink-0 transition">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-base font-bold text-slate-900 group-hover:text-teal-700 transition">Persetujuan Bantuan (PBI-13)</h2>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Aktif</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                    Tanggapi rekomendasi distribusi dari Dinkes, catat kesediaan suplai obat, dan kelola riwayat persetujuan.
+                </p>
+            </div>
+        </a>
+
+        <a
             href="{{ route('penyedia.kendaraan.index') }}"
             class="group bg-white rounded-2xl p-6 border border-slate-200/80 hover:border-teal-300 shadow-2xs hover:shadow-sm transition flex items-start gap-4"
         >
@@ -49,11 +69,31 @@
             </div>
             <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-base font-bold text-slate-900 group-hover:text-teal-700 transition">Data Kendaraan / Kurir</h2>
+                    <h2 class="text-base font-bold text-slate-900 group-hover:text-teal-700 transition">Data Kendaraan / Kurir (PBI-14)</h2>
                     <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Aktif</span>
                 </div>
                 <p class="text-xs text-slate-500 mt-1 leading-relaxed">
                     Kelola armada pengiriman: tambah, lihat, edit plat nomor, dan hapus kurir atau ambulans fasilitas.
+                </p>
+            </div>
+        </a>
+
+        <a
+            href="{{ route('pengiriman.index') }}"
+            class="group bg-white rounded-2xl p-6 border border-slate-200/80 hover:border-teal-300 shadow-2xs hover:shadow-sm transition flex items-start gap-4"
+        >
+            <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center shrink-0 transition">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-base font-bold text-slate-900 group-hover:text-teal-700 transition">Surat Jalan &amp; Pengiriman (PBI-15)</h2>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Aktif</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                    Terbitkan surat jalan pengiriman obat, tugaskan kurir aktif, dan perbarui instruksi pengiriman.
                 </p>
             </div>
         </a>

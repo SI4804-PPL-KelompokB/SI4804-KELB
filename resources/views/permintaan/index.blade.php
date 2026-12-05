@@ -1,4 +1,4 @@
-﻿@extends('layouts.dashboard')
+@extends('layouts.dashboard')
 
 @section('title', 'Permintaan Darurat - MedStock.id')
 
@@ -608,6 +608,7 @@
         const normalized = String(status || '').toLowerCase();
         const styles = {
             diajukan: 'bg-amber-50 text-amber-800 border-amber-200',
+            diproses: 'bg-indigo-50 text-indigo-700 border-indigo-200',
             disetujui: 'bg-emerald-50 text-emerald-700 border-emerald-200',
             dikirim: 'bg-sky-50 text-sky-700 border-sky-200',
             diterima: 'bg-teal-50 text-teal-700 border-teal-200',
@@ -735,6 +736,7 @@
                 : '';
 
             const itemsButton = `
+                ${item.pengiriman ? `<a href="/pengiriman/${Number(item.pengiriman.id)}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-700 text-xs font-semibold transition">${escapeHtml(item.pengiriman.no_surat_jalan)}</a>` : ''}
                 <button
                     type="button"
                     onclick="openItemsModal(${Number(item.id)}, '${escapeHtml(String(item.status || ''))}')"

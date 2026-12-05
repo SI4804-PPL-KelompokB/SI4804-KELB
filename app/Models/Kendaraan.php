@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Kendaraan extends Model
 {
@@ -47,6 +48,22 @@ class Kendaraan extends Model
     public function faskes(): BelongsTo
     {
         return $this->belongsTo(Faskes::class, 'faskes_id');
+    }
+
+    /**
+     * PBI-15: Relasi ke surat jalan pengiriman yang menggunakan kurir/kendaraan ini.
+     */
+    public function pengiriman(): HasMany
+    {
+        return $this->hasMany(Pengiriman::class, 'kurir_id');
+    }
+
+    /**
+     * Memeriksa apakah kendaraan/kurir sudah dipakai pada pengiriman.
+     */
+    public function isReferenced(): bool
+    {
+        return $this->pengiriman()->exists();
     }
 
     /**

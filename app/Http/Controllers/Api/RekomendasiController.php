@@ -9,12 +9,14 @@ use App\Models\Faskes;
 use App\Models\LogAktivitas;
 use App\Models\PenawaranItem;
 use App\Models\Permintaan;
+use App\Models\Persetujuan;
 use App\Models\Rekomendasi;
 use App\Models\User;
 use App\Services\RekomendasiDistribusiService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class RekomendasiController extends Controller
@@ -142,9 +144,12 @@ class RekomendasiController extends Controller
             'penyediaFaskes.wilayah',
             'penawaranItem.obat',
             'dinkesUser:id,name,role',
+            'latestPersetujuan.pengiriman:id,persetujuan_id,no_surat_jalan,status',
         ]);
 
-        if ($user->hasRole('faskes')) {
+        if ($user->hasRole('penyedia')) {
+            $query->where('penyedia_faskes_id', $user->faskes_id);
+        } elseif ($user->hasRole('faskes')) {
             $faskesId = $user->faskes_id;
             $query->where(function ($q) use ($faskesId) {
                 $q->where('penyedia_faskes_id', $faskesId)
@@ -314,9 +319,12 @@ class RekomendasiController extends Controller
             'penyediaFaskes.wilayah',
             'penawaranItem.obat',
             'dinkesUser:id,name,role',
+            'latestPersetujuan.pengiriman:id,persetujuan_id,no_surat_jalan,status',
         ]);
 
-        if ($user->hasRole('faskes')) {
+        if ($user->hasRole('penyedia')) {
+            $query->where('penyedia_faskes_id', $user->faskes_id);
+        } elseif ($user->hasRole('faskes')) {
             $faskesId = $user->faskes_id;
             $query->where(function ($q) use ($faskesId) {
                 $q->where('penyedia_faskes_id', $faskesId)
@@ -435,7 +443,7 @@ class RekomendasiController extends Controller
             ], 404);
         }
 
-        if ($user->hasRole('faskes') && $rekomendasi->penyedia_faskes_id !== $user->faskes_id) {
+        if ($user->hasRole(['faskes', 'penyedia']) && $rekomendasi->penyedia_faskes_id !== $user->faskes_id) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Akses ditolak: hanya faskes penyedia terkait atau Dinas Kesehatan yang dapat memproses status rekomendasi ini.',
@@ -454,10 +462,32 @@ class RekomendasiController extends Controller
             'status.in' => 'Status keputusan harus disetujui atau ditolak.',
         ]);
 
-        $rekomendasi->update([
-            'status' => $validated['status'],
-            'catatan' => $validated['catatan'] ?? $rekomendasi->catatan,
-        ]);
+        DB::transaction(function () use ($rekomendasi, $validated, $user) {
+            $catatan = $validated['catatan'] ?? $rekomendasi->catatan;
+
+            $rekomendasi->update([
+                'status' => $validated['status'],
+                'catatan' => $catatan,
+            ]);
+
+            Persetujuan::updateOrCreate(
+                ['rekomendasi_id' => $rekomendasi->id],
+                [
+                    'user_id' => $user->id,
+                    'status' => $validated['status'],
+                    'catatan' => $catatan,
+                ]
+            );
+
+            $permintaan = $rekomendasi->permintaan;
+            if (
+                $permintaan
+                && $validated['status'] === Rekomendasi::STATUS_DISETUJUI
+                && in_array($permintaan->status, [Permintaan::STATUS_DIAJUKAN, Permintaan::STATUS_DIPROSES], true)
+            ) {
+                $permintaan->update(['status' => Permintaan::STATUS_DISETUJUI]);
+            }
+        });
 
         $aksi = $validated['status'] === Rekomendasi::STATUS_DISETUJUI
             ? 'SETUJUI_REKOMENDASI_DISTRIBUSI'
@@ -505,6 +535,13 @@ class RekomendasiController extends Controller
             ], 404);
         }
 
+        if ($rekomendasi->persetujuan()->whereHas('pengiriman')->exists()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Rekomendasi distribusi tidak dapat dihapus karena surat jalan pengiriman sudah diterbitkan.',
+            ], 422);
+        }
+
         $namaPenyedia = $rekomendasi->penyediaFaskes?->nama_faskes ?? "ID {$rekomendasi->penyedia_faskes_id}";
         $permintaanId = $rekomendasi->permintaan_id;
 
@@ -535,7 +572,7 @@ class RekomendasiController extends Controller
             ], 403);
         }
 
-        if ($user->hasRole('faskes') && $user->faskes_id === null) {
+        if ($user->hasRole(['faskes', 'penyedia']) && $user->faskes_id === null) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Akun Anda belum terhubung dengan fasilitas kesehatan.',

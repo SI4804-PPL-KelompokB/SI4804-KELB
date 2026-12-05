@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kendaraan;
+use App\Models\LogAktivitas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,10 +15,15 @@ class KendaraanController extends Controller
      * PBI-14: Menampilkan daftar kendaraan/kurir internal milik penyedia
      * (R: Read - Lihat daftar)
      */
-    public function index(): View
+    public function index(): View|RedirectResponse
     {
         $user = Auth::user()->load('faskes');
         $faskesId = $user->faskes_id;
+
+        if (! $faskesId) {
+            return redirect()->route('dashboard')
+                ->with('error', 'Akun Anda belum terhubung dengan fasilitas kesehatan.');
+        }
 
         $kendaraan = Kendaraan::where('faskes_id', $faskesId)
             ->orderBy('created_at', 'desc')
@@ -30,9 +36,14 @@ class KendaraanController extends Controller
      * PBI-14: Form tambah kendaraan/kurir baru
      * (C: Create - Tambah kurir/ambulans)
      */
-    public function create(): View
+    public function create(): View|RedirectResponse
     {
         $user = Auth::user()->load('faskes');
+        if (! $user->faskes_id) {
+            return redirect()->route('dashboard')
+                ->with('error', 'Akun Anda belum terhubung dengan fasilitas kesehatan.');
+        }
+
         $jenisKendaraan = Kendaraan::JENIS_KENDARAAN;
 
         return view('penyedia.kendaraan.create', compact('user', 'jenisKendaraan'));
@@ -44,6 +55,10 @@ class KendaraanController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $user = Auth::user();
+        if (! $user->faskes_id) {
+            return redirect()->route('dashboard')
+                ->with('error', 'Akun Anda belum terhubung dengan fasilitas kesehatan.');
+        }
 
         $validated = $request->validate([
             'nama_kurir' => ['required', 'string', 'max:255'],
@@ -64,7 +79,16 @@ class KendaraanController extends Controller
 
         $validated['faskes_id'] = $user->faskes_id;
 
-        Kendaraan::create($validated);
+        $kendaraan = Kendaraan::create($validated);
+
+        LogAktivitas::record(
+            'TAMBAH_KURIR_KENDARAAN',
+            "Menambahkan kurir/kendaraan '{$kendaraan->nama_kurir}' ({$kendaraan->jenis_kendaraan} - {$kendaraan->plat_nomor}).",
+            'kendaraan',
+            $kendaraan->id,
+            $user->id,
+            $user->faskes_id
+        );
 
         return redirect()->route('penyedia.kendaraan.index')
             ->with('success', 'Data kendaraan/kurir "'.$validated['nama_kurir'].'" berhasil ditambahkan.');
@@ -119,7 +143,17 @@ class KendaraanController extends Controller
             'status.in' => 'Status kendaraan yang dipilih tidak valid.',
         ]);
 
+        $oldPlat = $kendaraan->plat_nomor;
         $kendaraan->update($validated);
+
+        LogAktivitas::record(
+            'UPDATE_KURIR_KENDARAAN',
+            "Memperbarui kurir/kendaraan '{$kendaraan->nama_kurir}' (plat: {$oldPlat} -> {$kendaraan->plat_nomor}, status: {$kendaraan->status}).",
+            'kendaraan',
+            $kendaraan->id,
+            $user->id,
+            $user->faskes_id
+        );
 
         return redirect()->route('penyedia.kendaraan.index')
             ->with('success', 'Data kendaraan/kurir "'.$validated['nama_kurir'].'" berhasil diperbarui.');
@@ -139,7 +173,24 @@ class KendaraanController extends Controller
                 ->with('error', 'Akses ditolak: Kendaraan ini bukan milik fasilitas Anda.');
         }
 
+        if ($kendaraan->isReferenced()) {
+            return redirect()->route('penyedia.kendaraan.index')
+                ->with('error', 'Kendaraan/kurir "'.$kendaraan->nama_kurir.'" tidak dapat dihapus karena masih digunakan pada surat jalan pengiriman.');
+        }
+
+        $kendaraanId = $kendaraan->id;
         $namaKurir = $kendaraan->nama_kurir;
+        $platNomor = $kendaraan->plat_nomor;
+
+        LogAktivitas::record(
+            'HAPUS_KURIR_KENDARAAN',
+            "Menghapus kurir/kendaraan '{$namaKurir}' ({$platNomor}).",
+            'kendaraan',
+            $kendaraanId,
+            $user->id,
+            $user->faskes_id
+        );
+
         $kendaraan->delete();
 
         return redirect()->route('penyedia.kendaraan.index')

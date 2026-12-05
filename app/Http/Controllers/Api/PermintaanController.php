@@ -27,6 +27,7 @@ class PermintaanController extends Controller
     private const API_RELATIONS = [
         'urgensi:id,nama_level,batas_waktu_jam',
         'faskes:id,nama_faskes,jenis,kota',
+        'pengiriman:id,no_surat_jalan,status,tgl_kirim,estimasi_tiba',
     ];
 
     /**
