@@ -101,10 +101,15 @@ class FaskesController extends Controller
      */
     public function destroy(Faskes $faskes): RedirectResponse
     {
-        // Proteksi referensi: cegah penghapusan jika faskes masih dipakai user
+        // Proteksi referensi: cegah penghapusan jika faskes masih dipakai user atau transaksi operasional
         if ($faskes->users()->exists()) {
             return redirect()->route('faskes.index')
                 ->with('error', "Fasilitas Kesehatan \"{$faskes->nama_faskes}\" tidak dapat dihapus karena masih memiliki pengguna terdaftar.");
+        }
+
+        if ($faskes->isReferenced()) {
+            return redirect()->route('faskes.index')
+                ->with('error', "Fasilitas Kesehatan \"{$faskes->nama_faskes}\" tidak dapat dihapus karena masih memiliki riwayat permintaan, penawaran, kendaraan, atau rekomendasi distribusi.");
         }
 
         $namaFaskes = $faskes->nama_faskes;

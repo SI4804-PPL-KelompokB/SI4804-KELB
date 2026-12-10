@@ -8,6 +8,7 @@ use App\Http\Requests\UpdatePenawaranItemRequest;
 use App\Models\LogAktivitas;
 use App\Models\Penawaran;
 use App\Models\PenawaranItem;
+use App\Models\Rekomendasi;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -210,6 +211,13 @@ class PenawaranItemController extends Controller
             return response()->json([
                 'status'  => 'error',
                 'message' => "Item obat pada penawaran berstatus \"{$status}\" tidak dapat dihapus.",
+            ], 422);
+        }
+
+        if ($item->rekomendasi()->where('status', '!=', Rekomendasi::STATUS_DITOLAK)->exists()) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Item obat surplus tidak dapat dihapus karena sedang digunakan pada rekomendasi distribusi aktif.',
             ], 422);
         }
 

@@ -67,5 +67,33 @@ class Faskes extends Model
     {
         return $this->hasMany(Kendaraan::class, 'faskes_id');
     }
+
+    /**
+     * PBI-09: Get the surplus offers submitted by this faskes.
+     */
+    public function penawaran(): HasMany
+    {
+        return $this->hasMany(Penawaran::class, 'faskes_id');
+    }
+
+    /**
+     * PBI-12: Get the recommendations targeting this faskes as supplier.
+     */
+    public function rekomendasi(): HasMany
+    {
+        return $this->hasMany(Rekomendasi::class, 'penyedia_faskes_id');
+    }
+
+    /**
+     * Memeriksa apakah faskes masih direferensikan oleh entitas operasional lain.
+     */
+    public function isReferenced(): bool
+    {
+        return $this->users()->exists()
+            || $this->permintaan()->exists()
+            || $this->penawaran()->exists()
+            || $this->kendaraan()->exists()
+            || $this->rekomendasi()->exists();
+    }
 }
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\DrugCategoryController;
 use App\Http\Controllers\FaskesController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\KendaraanController;
+use App\Http\Controllers\ObatController;
 use App\Http\Controllers\PenawaranController;
 use App\Http\Controllers\PenawaranItemController;
 use App\Http\Controllers\PengirimanController;
@@ -70,6 +71,7 @@ Route::middleware('auth')->group(function () {
     */
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::resource('categories', DrugCategoryController::class)->except('show');
+        Route::resource('obat', ObatController::class)->only(['index', 'store', 'update', 'destroy']);
     });
 
     /*
@@ -90,8 +92,8 @@ Route::middleware('auth')->group(function () {
     |--------------------------------------------------------------------------
     | PBI-01: Manajemen Data Wilayah
     |--------------------------------------------------------------------------
-    | READ  â†’ semua role yang terautentikasi
-    | WRITE â†’ hanya admin dan dinkes
+    | READ  → semua role yang terautentikasi
+    | WRITE → hanya admin dan dinkes
     */
     Route::get('/wilayah', [WilayahController::class, 'index'])->name('wilayah.index');
 

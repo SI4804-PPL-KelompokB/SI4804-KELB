@@ -149,6 +149,14 @@ class PengirimanController extends Controller
         $estimasiTiba = ! empty($validated['estimasi_tiba'])
             ? Carbon::parse($validated['estimasi_tiba'])
             : null;
+
+        if ($estimasiTiba && $estimasiTiba->lt($tglKirim)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Estimasi tiba harus sama atau setelah waktu berangkat.',
+            ], 422);
+        }
+
         $status = $validated['status'] ?? Pengiriman::STATUS_DIKIRIM;
 
         $pengiriman = DB::transaction(function () use ($persetujuan, $kurir, $user, $validated, $tglKirim, $estimasiTiba, $status, $rekomendasi) {
@@ -408,6 +416,73 @@ class PengirimanController extends Controller
             'status' => 'success',
             'message' => "Surat jalan {$noSuratJalan} berhasil dihapus.",
             'data' => null,
+        ]);
+    }
+
+    /**
+     * PATCH /api/pengiriman/{id}/terima
+     * Konfirmasi penerimaan obat darurat oleh faskes peminta (atau Dinkes/Admin).
+     */
+    public function confirmReceipt(Request $request, int $id): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if ($guardError = $this->guardActiveAccount($user)) {
+            return $guardError;
+        }
+
+        $pengiriman = Pengiriman::with(['persetujuan.rekomendasi.permintaan.faskes'])->find($id);
+
+        if (! $pengiriman) {
+            return response()->json([
+                'status' => 'error',
+                'message' => "Surat jalan pengiriman dengan ID {$id} tidak ditemukan.",
+            ], 404);
+        }
+
+        $permintaan = $pengiriman->persetujuan?->rekomendasi?->permintaan;
+
+        if ($user->hasRole(['faskes', 'penyedia'])) {
+            $isPeminta = $permintaan && $permintaan->faskes_id === $user->faskes_id;
+            if (! $isPeminta) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Akses ditolak: hanya fasilitas kesehatan peminta tujuan yang dapat mengonfirmasi penerimaan obat.',
+                ], 403);
+            }
+        }
+
+        if ($pengiriman->status === Pengiriman::STATUS_DITERIMA) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Pengiriman ini sudah berstatus diterima sebelumnya.',
+            ], 422);
+        }
+
+        DB::transaction(function () use ($pengiriman, $permintaan) {
+            $pengiriman->update(['status' => Pengiriman::STATUS_DITERIMA]);
+
+            if ($permintaan) {
+                $permintaan->update(['status' => Permintaan::STATUS_DITERIMA]);
+            }
+        });
+
+        $pengiriman->load(self::API_RELATIONS);
+
+        LogAktivitas::record(
+            'TERIMA_PENGIRIMAN_OBAT',
+            "Mengonfirmasi penerimaan obat untuk Surat Jalan {$pengiriman->no_surat_jalan} (Permintaan #" . ($permintaan?->id ?? '-') . ').',
+            'pengiriman',
+            $pengiriman->id,
+            $user->id,
+            $user->faskes_id
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Penerimaan obat untuk Surat Jalan {$pengiriman->no_surat_jalan} berhasil dikonfirmasi.",
+            'data' => $pengiriman,
         ]);
     }
 

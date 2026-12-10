@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| API Routes â€” MedStock.id
+| API Routes — MedStock.id
 |--------------------------------------------------------------------------
 | Seluruh endpoint di bawah menggunakan session-based authentication (guard web)
 | yang telah diaktifkan pada group 'api' di bootstrap/app.php.
@@ -64,8 +64,6 @@ Route::middleware('auth')->group(function () {
         Route::put('/permintaan/{id}', [PermintaanController::class, 'update']);
         Route::delete('/permintaan/{id}', [PermintaanController::class, 'destroy']);
 
-        Route::post('/permintaan/{id}/items', [PermintaanItemController::class, 'store']);
-        Route::put('/permintaan/items/{item_id}', [PermintaanItemController::class, 'update']);
         Route::post('/permintaan/{id}/items', [PermintaanItemController::class, 'store']);
         Route::put('/permintaan/items/{item_id}', [PermintaanItemController::class, 'update']);
         Route::delete('/permintaan/items/{item_id}', [PermintaanItemController::class, 'destroy']);
@@ -195,6 +193,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
         Route::get('/pengiriman', [PengirimanController::class, 'index']);
         Route::get('/pengiriman/{id}', [PengirimanController::class, 'show']);
+        Route::patch('/pengiriman/{id}/terima', [PengirimanController::class, 'confirmReceipt']);
     });
 
     Route::middleware('role:penyedia,faskes')->group(function () {

@@ -226,6 +226,26 @@ class RekomendasiController extends Controller
             ], 422);
         }
 
+        if ($permintaan->status === Permintaan::STATUS_DITERIMA) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Permintaan darurat ini sudah diterima dan selesai.',
+            ], 422);
+        }
+
+        $duplicateExists = Rekomendasi::where('permintaan_id', $permintaan->id)
+            ->where('penyedia_faskes_id', $penyedia->id)
+            ->where('penawaran_item_id', $validated['penawaran_item_id'] ?? null)
+            ->where('status', '!=', Rekomendasi::STATUS_DITOLAK)
+            ->exists();
+
+        if ($duplicateExists) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Rekomendasi distribusi untuk kombinasi permintaan, penyedia, dan item penawaran ini sudah diterbitkan.',
+            ], 422);
+        }
+
         $penawaranItem = null;
         $qtyDiminta = $permintaan->items->first()?->qty ?? 1;
 
@@ -264,19 +284,23 @@ class RekomendasiController extends Controller
             $qtyDiminta
         );
 
-        $rekomendasi = Rekomendasi::create([
-            'permintaan_id' => $permintaan->id,
-            'penyedia_faskes_id' => $penyedia->id,
-            'penawaran_item_id' => $penawaranItem?->id,
-            'dinkes_user_id' => $user->id,
-            'skor_kecocokan' => $skor['total'],
-            'catatan' => $validated['catatan'] ?? "Rekomendasi distribusi dari {$penyedia->nama_faskes} untuk {$permintaan->faskes->nama_faskes}.",
-            'status' => Rekomendasi::STATUS_MENUNGGU,
-        ]);
+        $rekomendasi = DB::transaction(function () use ($permintaan, $penyedia, $penawaranItem, $user, $skor, $validated) {
+            $rekomendasi = Rekomendasi::create([
+                'permintaan_id' => $permintaan->id,
+                'penyedia_faskes_id' => $penyedia->id,
+                'penawaran_item_id' => $penawaranItem?->id,
+                'dinkes_user_id' => $user->id,
+                'skor_kecocokan' => $skor['total'],
+                'catatan' => $validated['catatan'] ?? "Rekomendasi distribusi dari {$penyedia->nama_faskes} untuk {$permintaan->faskes->nama_faskes}.",
+                'status' => Rekomendasi::STATUS_MENUNGGU,
+            ]);
 
-        if ($permintaan->status === Permintaan::STATUS_DIAJUKAN) {
-            $permintaan->update(['status' => 'diproses']);
-        }
+            if ($permintaan->status === Permintaan::STATUS_DIAJUKAN) {
+                $permintaan->update(['status' => Permintaan::STATUS_DIPROSES]);
+            }
+
+            return $rekomendasi;
+        });
 
         $rekomendasi->load([
             'permintaan.faskes.wilayah',
