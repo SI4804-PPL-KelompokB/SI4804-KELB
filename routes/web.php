@@ -14,8 +14,10 @@ use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\PermintaanController;
 use App\Http\Controllers\PersetujuanController;
 use App\Http\Controllers\RekomendasiController;
+use App\Http\Controllers\StokController;
 use App\Http\Controllers\UrgensiController;
 use App\Http\Controllers\WilayahController;
+use App\Http\Controllers\TrackingController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -182,6 +184,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/rekomendasi-distribusi', [RekomendasiController::class, 'index'])
         ->middleware('role:admin,dinkes,faskes')
         ->name('rekomendasi.index');
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-16 Log Status Pengiriman (Tracking)
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get('/pengiriman/{pengiriman_id}/tracking', [TrackingController::class, 'show'])
+        ->middleware('role:admin,dinkes,faskes,penyedia')
+        ->whereNumber('pengiriman_id')
+        ->name('pengiriman.tracking');
 
     /*
     |--------------------------------------------------------------------------
@@ -217,5 +229,20 @@ Route::middleware('auth')->group(function () {
         Route::post('/pengumuman', [PengumumanController::class, 'store'])->name('pengumuman.store');
         Route::put('/pengumuman/{id}', [PengumumanController::class, 'update'])->name('pengumuman.update');
         Route::delete('/pengumuman/{id}', [PengumumanController::class, 'destroy'])->name('pengumuman.destroy');
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-06: Pengelolaan Inventaris / Stok Obat Internal (F7)
+    |--------------------------------------------------------------------------
+    | READ  → semua role yang terautentikasi
+    | WRITE → hanya faskes dan penyedia
+    */
+    Route::get('/stok', [StokController::class, 'index'])->name('stok.index');
+
+    Route::middleware('role:faskes,penyedia')->group(function () {
+        Route::post('/stok', [StokController::class, 'store'])->name('stok.store');
+        Route::put('/stok/{id}', [StokController::class, 'update'])->name('stok.update');
+        Route::delete('/stok/{id}', [StokController::class, 'destroy'])->name('stok.destroy');
     });
 });

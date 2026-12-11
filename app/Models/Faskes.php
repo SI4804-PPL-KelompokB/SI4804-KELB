@@ -1,3 +1,4 @@
+
 <?php
 
 namespace App\Models;
@@ -19,13 +20,13 @@ class Faskes extends Model
         'alamat',
         'kota',
         'telepon',
-        'wilayah_id', // PBI-02: relasi ke zona wilayah
-        'latitude',   // PBI-02: koordinat opsional
+        'wilayah_id',
+        'latitude',
         'longitude',
     ];
 
     /**
-     * Jenis faskes yang diizinkan (sinkron dengan StoreFaskesRequest).
+     * Jenis faskes yang diizinkan.
      */
     public const JENIS = [
         'Puskesmas',
@@ -34,58 +35,51 @@ class Faskes extends Model
         'Gudang Farmasi',
     ];
 
-    // ── Relasi ───────────────────────────────────────────────────
-
-    /**
-     * PBI-02: Faskes berada dalam satu wilayah/zona.
-     */
+    // Relasi wilayah
     public function wilayah(): BelongsTo
     {
         return $this->belongsTo(Wilayah::class, 'wilayah_id');
     }
 
-    /**
-     * Get the users associated with this faskes.
-     */
+    // Relasi users
     public function users(): HasMany
     {
         return $this->hasMany(User::class, 'faskes_id');
     }
 
-    /**
-     * Get the emergency requests submitted by this faskes.
-     */
+    // Relasi permintaan
     public function permintaan(): HasMany
     {
         return $this->hasMany(Permintaan::class, 'faskes_id');
     }
 
-    /**
-     * PBI-14: Get the kendaraan/kurir associated with this faskes.
-     */
+    // Relasi kendaraan
     public function kendaraan(): HasMany
     {
         return $this->hasMany(Kendaraan::class, 'faskes_id');
     }
 
-    /**
-     * PBI-09: Get the surplus offers submitted by this faskes.
-     */
+    // PBI-09: Relasi penawaran
     public function penawaran(): HasMany
     {
         return $this->hasMany(Penawaran::class, 'faskes_id');
     }
 
-    /**
-     * PBI-12: Get the recommendations targeting this faskes as supplier.
-     */
+    // PBI-12: Relasi rekomendasi
     public function rekomendasi(): HasMany
     {
         return $this->hasMany(Rekomendasi::class, 'penyedia_faskes_id');
     }
 
+    // PBI-06: Relasi stok obat
+    public function stok(): HasMany
+    {
+        return $this->hasMany(Stok::class, 'faskes_id');
+    }
+
     /**
-     * Memeriksa apakah faskes masih direferensikan oleh entitas operasional lain.
+     * Memeriksa apakah faskes masih direferensikan
+     * oleh entitas operasional lain.
      */
     public function isReferenced(): bool
     {
@@ -93,7 +87,7 @@ class Faskes extends Model
             || $this->permintaan()->exists()
             || $this->penawaran()->exists()
             || $this->kendaraan()->exists()
-            || $this->rekomendasi()->exists();
+            || $this->rekomendasi()->exists()
+            || $this->stok()->exists();
     }
 }
-

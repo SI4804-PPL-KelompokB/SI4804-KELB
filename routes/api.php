@@ -11,8 +11,10 @@ use App\Http\Controllers\Api\PermintaanController;
 use App\Http\Controllers\Api\PermintaanItemController;
 use App\Http\Controllers\Api\PersetujuanController;
 use App\Http\Controllers\Api\RekomendasiController;
+use App\Http\Controllers\Api\StokController;
 use App\Http\Controllers\Api\UrgensiController;
 use App\Http\Controllers\Api\WilayahController;
+use App\Http\Controllers\Api\LogPengirimanController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -221,5 +223,42 @@ Route::middleware('auth')->group(function () {
         Route::post('/pengumuman', [PengumumanController::class, 'store']);
         Route::put('/pengumuman/{id}', [PengumumanController::class, 'update']);
         Route::delete('/pengumuman/{id}', [PengumumanController::class, 'destroy']);
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
+| PBI-16 Log Status Pengiriman (Tracking)
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth')->group(function () {
+    Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
+        Route::get('/log-pengiriman', [LogPengirimanController::class, 'index']);
+        Route::get('/log-pengiriman/{id}', [LogPengirimanController::class, 'show']);
+    });
+
+    Route::middleware('role:faskes,penyedia')->group(function () {
+        Route::post('/log-pengiriman', [LogPengirimanController::class, 'store']);
+        Route::put('/log-pengiriman/{id}', [LogPengirimanController::class, 'update']);
+        Route::delete('/log-pengiriman/{id}', [LogPengirimanController::class, 'destroy']);
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
+| PBI-06: Pengelolaan Inventaris / Stok Obat Internal (F7)
+|--------------------------------------------------------------------------
+| READ  → semua role yang terautentikasi (faskes & penyedia milik sendiri; admin/dinkes semua)
+| WRITE → faskes dan penyedia
+*/
+Route::middleware('auth')->group(function () {
+    Route::get('/stok', [StokController::class, 'index']);
+    Route::get('/stok/{id}', [StokController::class, 'show']);
+
+    Route::middleware('role:faskes,penyedia')->group(function () {
+        Route::post('/stok', [StokController::class, 'store']);
+        Route::put('/stok/{id}', [StokController::class, 'update']);
+        Route::delete('/stok/{id}', [StokController::class, 'destroy']);
     });
 });

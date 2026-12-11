@@ -29,4 +29,9 @@ class Obat extends Model
     {
         return $this->hasMany(PenawaranItem::class, 'obat_id');
     }
+
+    public function stok(): HasMany
+    {
+        return $this->hasMany(Stok::class, 'obat_id');
+    }
 }

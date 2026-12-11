@@ -99,6 +99,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Relasi ke arsip laporan bulanan Dinkes yang dibuat pengguna (PBI-19)
+     */
+    public function arsipLaporan(): HasMany
+    {
+        return $this->hasMany(ArsipLaporan::class, 'user_id');
+    }
+
+    /**
      * Memeriksa apakah pengguna memiliki peran tertentu
      * Sesuai rancangan Class Diagram subbab 4.4: +hasRole(r)
      */
