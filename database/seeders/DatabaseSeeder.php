@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             WilayahSeeder::class,
             UrgensiSeeder::class,
             UserSeeder::class,
+            PicFaskesSeeder::class,
             InboxSeeder::class,
             KendaraanSeeder::class,
             PengumumanSeeder::class,

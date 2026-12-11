@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreFaskesRequest;
 use App\Http\Requests\UpdateFaskesRequest;
 use App\Models\Faskes;
-use App\Models\Wilayah;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 /**
  * API Controller untuk Manajemen Fasilitas Kesehatan (PBI-02).
@@ -26,9 +26,12 @@ class FaskesController extends Controller
      * Menampilkan daftar seluruh fasilitas kesehatan.
      * Izin: semua role yang terautentikasi.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $faskes = Faskes::with('wilayah')->orderBy('nama_faskes')->get();
+        $faskes = Faskes::with('wilayah')
+            ->filter($request->only(['q', 'search', 'jenis', 'wilayah_id']))
+            ->orderBy('nama_faskes')
+            ->get();
 
         return response()->json([
             'status'  => 'success',
@@ -45,6 +48,13 @@ class FaskesController extends Controller
     public function store(StoreFaskesRequest $request): JsonResponse
     {
         $faskes = Faskes::create($request->validated());
+
+        Faskes::recordLog(
+            'TAMBAH_FASKES',
+            "Menambahkan fasilitas kesehatan '{$faskes->nama_faskes}' ({$faskes->jenis}).",
+            $faskes->id,
+            $faskes->id
+        );
 
         return response()->json([
             'status'  => 'success',
@@ -92,7 +102,15 @@ class FaskesController extends Controller
             ], 404);
         }
 
+        $oldNama = $faskes->nama_faskes;
         $faskes->update($request->validated());
+
+        Faskes::recordLog(
+            'UPDATE_FASKES',
+            "Memperbarui fasilitas kesehatan '{$oldNama}' menjadi '{$faskes->nama_faskes}' ({$faskes->jenis}).",
+            $faskes->id,
+            $faskes->id
+        );
 
         return response()->json([
             'status'  => 'success',
@@ -105,7 +123,7 @@ class FaskesController extends Controller
      * DELETE /api/faskes/{id}
      * Menghapus data faskes.
      * Izin: admin, dinkes.
-     * Proteksi: faskes yang masih memiliki pengguna terdaftar tidak dapat dihapus.
+     * Proteksi: faskes yang masih memiliki relasi aktif tidak dapat dihapus.
      */
     public function destroy(int $id): JsonResponse
     {
@@ -118,14 +136,24 @@ class FaskesController extends Controller
             ], 404);
         }
 
-        if ($faskes->users()->exists()) {
+        $blockers = $faskes->deletionBlockers();
+        if ($blockers !== []) {
             return response()->json([
                 'status'  => 'error',
-                'message' => "Fasilitas Kesehatan \"{$faskes->nama_faskes}\" tidak dapat dihapus karena masih memiliki pengguna terdaftar.",
+                'message' => "Fasilitas Kesehatan \"{$faskes->nama_faskes}\" tidak dapat dihapus karena masih memiliki " . implode(', ', $blockers) . '.',
             ], 422);
         }
 
         $namaFaskes = $faskes->nama_faskes;
+        $jenis = $faskes->jenis;
+        $faskesId = $faskes->id;
+
+        Faskes::recordLog(
+            'HAPUS_FASKES',
+            "Menghapus fasilitas kesehatan '{$namaFaskes}' ({$jenis}).",
+            $faskesId
+        );
+
         $faskes->delete();
 
         return response()->json([
