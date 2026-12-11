@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             InboxSeeder::class,
             KendaraanSeeder::class,
             PengumumanSeeder::class,
+            ArsipLaporanSeeder::class,
         ]);
     }
 }
