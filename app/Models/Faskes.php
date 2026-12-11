@@ -67,5 +67,13 @@ class Faskes extends Model
     {
         return $this->hasMany(Kendaraan::class, 'faskes_id');
     }
+
+    /**
+     * PBI-06: Get the internal drug stock records owned by this faskes.
+     */
+    public function stok(): HasMany
+    {
+        return $this->hasMany(Stok::class, 'faskes_id');
+    }
 }
 
