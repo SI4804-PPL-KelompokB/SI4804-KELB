@@ -10,17 +10,25 @@
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative">
             <div>
                 <div class="text-xs font-semibold uppercase tracking-wider text-teal-600 mb-1">Pelacakan Pengiriman</div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Pengiriman #{{ $pengirimanId }}</h1>
+                <h1 id="judul-pengiriman" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Pengiriman #{{ $pengirimanId }}</h1>
                 <p class="text-xs sm:text-sm text-slate-500 mt-1">
                     Timeline status distribusi obat, dari permintaan disetujui hingga barang diterima.
                 </p>
             </div>
-            <a
-                href="{{ route('dashboard') }}"
-                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-teal-300 text-slate-700 text-xs sm:text-sm font-semibold transition shrink-0"
-            >
-                Kembali ke Dashboard
-            </a>
+            <div class="flex items-center gap-3 shrink-0">
+                <a
+                    href="{{ route('pengiriman.show', $pengirimanId) }}"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-teal-300 text-slate-700 text-xs sm:text-sm font-semibold transition"
+                >
+                    Lihat Surat Jalan
+                </a>
+                <a
+                    href="{{ route('pengiriman.index') }}"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-teal-300 text-slate-700 text-xs sm:text-sm font-semibold transition"
+                >
+                    Daftar Pengiriman
+                </a>
+            </div>
         </div>
     </div>
 
@@ -43,6 +51,18 @@
 
         <!-- Panel samping -->
         <div class="space-y-6">
+            <!-- Informasi surat jalan -->
+            <div id="panel-info" class="hidden bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Informasi Pengiriman</h3>
+                <div class="space-y-3 text-xs sm:text-sm">
+                    <div><span class="text-slate-400 block text-[11px]">Dari:</span><span id="info-dari" class="font-bold text-slate-800">-</span></div>
+                    <div><span class="text-slate-400 block text-[11px]">Menuju:</span><span id="info-menuju" class="font-bold text-slate-800">-</span></div>
+                    <div><span class="text-slate-400 block text-[11px]">Kurir:</span><span id="info-kurir" class="text-slate-700">-</span></div>
+                    <div><span class="text-slate-400 block text-[11px]">Kendaraan:</span><span id="info-kendaraan" class="text-slate-700 font-mono">-</span></div>
+                    <div><span class="text-slate-400 block text-[11px]">Estimasi tiba:</span><span id="info-estimasi" class="text-slate-700 font-mono">-</span></div>
+                </div>
+            </div>
+
             <!-- Form tambah status (hanya bila pengguna berhak) -->
             <div id="panel-tambah" class="hidden bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Catat Status Baru</h3>
@@ -173,6 +193,18 @@
     }
 
     function render() {
+        // Informasi surat jalan (dari PBI-15)
+        if (data.info) {
+            const i = data.info;
+            if (i.no_surat_jalan) $('judul-pengiriman').textContent = 'Surat Jalan ' + i.no_surat_jalan;
+            $('info-dari').textContent = i.dari || '-';
+            $('info-menuju').textContent = i.menuju || '-';
+            $('info-kurir').textContent = i.kurir ? i.kurir.nama + (i.kurir.telepon ? ' (' + i.kurir.telepon + ')' : '') : '-';
+            $('info-kendaraan').textContent = i.kurir ? i.kurir.jenis_kendaraan + ' ' + i.kurir.plat_nomor : '-';
+            $('info-estimasi').textContent = fmt(i.estimasi_tiba);
+            $('panel-info').classList.remove('hidden');
+        }
+
         $('banner-status').textContent = data.status_terakhir_label || 'Belum ada status';
         $('banner-berikutnya').textContent = data.status_berikutnya_label
             ? 'Tahap berikutnya: ' + data.status_berikutnya_label
