@@ -54,6 +54,7 @@ class LogPengirimanController extends Controller
             'status' => 'success',
             'data' => [
                 'pengiriman_id' => $pengiriman->id,
+                'info' => $this->info($pengiriman),
                 'status_terakhir' => $terakhir?->status,
                 'status_terakhir_label' => $terakhir?->status_label,
                 'status_berikutnya' => $berikutnya,
@@ -138,6 +139,8 @@ class LogPengirimanController extends Controller
                 'keterangan' => $data['keterangan'] ?? null,
                 'waktu_update' => $waktu,
             ]);
+
+            $this->terapkanStatus($pengiriman, $log->status);
 
             LogAktivitas::record(
                 'tambah_log_pengiriman',
@@ -225,7 +228,10 @@ class LogPengirimanController extends Controller
 
             $label = $logPengiriman->status_label;
             $id = $logPengiriman->id;
+            $statusDihapus = $logPengiriman->status;
             $logPengiriman->delete();
+
+            $this->batalkanStatus($pengiriman, $statusDihapus);
 
             LogAktivitas::record(
                 'hapus_log_pengiriman',
@@ -243,25 +249,97 @@ class LogPengirimanController extends Controller
 
     // ── Hak akses ────────────────────────────────────────────────
 
+    /** @var array<int, ?Permintaan> */
+    private array $permintaanCache = [];
+
     /**
-     * ASUMSI (cocokkan dengan migrasi `pengiriman` dari PBI-15):
-     * tabel `pengiriman` memiliki kolom `penyedia_faskes_id` (FK ke faskes).
+     * Faskes penyedia = penyedia_faskes_id pada rekomendasi yang disetujui
+     * (pengiriman -> persetujuan -> rekomendasi). Sama dengan logika
+     * PengirimanController (PBI-15) untuk menentukan "isSupplier".
      */
     private function penyediaFaskesId(Pengiriman $pengiriman): ?int
     {
-        return $pengiriman->penyedia_faskes_id !== null ? (int) $pengiriman->penyedia_faskes_id : null;
+        $id = $pengiriman->persetujuan?->rekomendasi?->penyedia_faskes_id;
+
+        return $id !== null ? (int) $id : null;
     }
 
     /**
-     * Faskes tujuan = faskes peminta pada permintaan yang terhubung ke pengiriman.
-     * Sesuai catatan migrasi `permintaan`: kolom `permintaan.pengiriman_id`
-     * ditambahkan oleh PBI-15, sehingga pengiriman dicari dari sisi permintaan.
+     * Permintaan yang dilayani pengiriman ini. Jalur utama lewat rekomendasi;
+     * cadangan lewat kolom permintaan.pengiriman_id.
      */
+    private function permintaanTerkait(Pengiriman $pengiriman): ?Permintaan
+    {
+        if (! array_key_exists($pengiriman->id, $this->permintaanCache)) {
+            $this->permintaanCache[$pengiriman->id] = $pengiriman->persetujuan?->rekomendasi?->permintaan
+                ?? Permintaan::where('pengiriman_id', $pengiriman->id)->first();
+        }
+
+        return $this->permintaanCache[$pengiriman->id];
+    }
+
+    /** Faskes tujuan = faskes peminta pada permintaan terkait. */
     private function tujuanFaskesId(Pengiriman $pengiriman): ?int
     {
-        $id = Permintaan::where('pengiriman_id', $pengiriman->id)->value('faskes_id');
+        $id = $this->permintaanTerkait($pengiriman)?->faskes_id;
 
         return $id !== null ? (int) $id : null;
+    }
+
+    // ── Sinkronisasi status pengiriman (PBI-15) ──────────────────
+
+    /**
+     * Saat log baru dicatat, samakan kolom pengiriman.status agar tidak ada
+     * dua sumber kebenaran. Status awal ("dikirim") tidak diubah oleh
+     * tahap "disetujui" dan "surat_jalan_terbit".
+     * Status permintaan.status sengaja tidak diubah di sini (urusan PBI-17).
+     */
+    private function terapkanStatus(Pengiriman $pengiriman, string $statusLog): void
+    {
+        $peta = [
+            LogPengiriman::STATUS_DALAM_PERJALANAN => Pengiriman::STATUS_DALAM_PERJALANAN,
+            LogPengiriman::STATUS_DITERIMA => Pengiriman::STATUS_DITERIMA,
+        ];
+
+        if (isset($peta[$statusLog])) {
+            $pengiriman->update(['status' => $peta[$statusLog]]);
+        }
+    }
+
+    /** Kebalikan dari terapkanStatus() ketika log terakhir dihapus. */
+    private function batalkanStatus(Pengiriman $pengiriman, string $statusLogDihapus): void
+    {
+        $peta = [
+            LogPengiriman::STATUS_DALAM_PERJALANAN => Pengiriman::STATUS_DIKIRIM,
+            LogPengiriman::STATUS_DITERIMA => Pengiriman::STATUS_DALAM_PERJALANAN,
+        ];
+
+        if (isset($peta[$statusLogDihapus])) {
+            $pengiriman->update(['status' => $peta[$statusLogDihapus]]);
+        }
+    }
+
+    /** Ringkasan surat jalan untuk header halaman pelacakan. */
+    private function info(Pengiriman $pengiriman): array
+    {
+        $pengiriman->loadMissing(['kurir', 'persetujuan.rekomendasi.penyediaFaskes']);
+        $permintaan = $this->permintaanTerkait($pengiriman);
+        $permintaan?->loadMissing('faskes');
+        $kurir = $pengiriman->kurir;
+
+        return [
+            'no_surat_jalan' => $pengiriman->no_surat_jalan,
+            'status_pengiriman' => $pengiriman->status,
+            'estimasi_tiba' => $pengiriman->estimasi_tiba?->format('Y-m-d H:i:s'),
+            'dari' => $pengiriman->persetujuan?->rekomendasi?->penyediaFaskes?->nama_faskes,
+            'menuju' => $permintaan?->faskes?->nama_faskes,
+            'kurir' => $kurir ? [
+                'nama' => $kurir->nama_kurir,
+                'jenis_kendaraan' => $kurir->jenis_kendaraan,
+                'plat_nomor' => $kurir->plat_nomor,
+                'telepon' => $kurir->nomor_telepon,
+            ] : null,
+        ];
     }
 
     /**
