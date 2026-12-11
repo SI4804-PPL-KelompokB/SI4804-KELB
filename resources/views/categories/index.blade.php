@@ -68,9 +68,32 @@
     </div>
 
     @if($errors->any())<div class="err">@foreach($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
+
+    @if ($categories->isEmpty())
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs flex flex-col items-center justify-center py-20 px-6 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mb-4">
+            <svg class="w-8 h-8 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+            </svg>
+        </div>
+        <h3 class="text-sm font-bold text-slate-700">Belum ada data kategori</h3>
+        <p class="text-xs text-slate-400 mt-1 max-w-xs">
+            Belum ada kategori obat yang terdaftar dalam sistem. Mulai tambahkan kategori pertama.
+        </p>
+        <a
+            href="{{ route('categories.create') }}"
+            class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition cursor-pointer"
+        >
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+            </svg>
+            Tambah Kategori Pertama
+        </a>
+    </div>
+    @else
     <table>
         <tr><th>Nama</th><th>Aksi</th></tr>
-        @forelse($categories as $c)
+        @foreach($categories as $c)
         <tr>
             <td>{{ $c->name }}</td>
             <td>
@@ -82,9 +105,8 @@
                 </form>
             </td>
         </tr>
-        @empty
-        <tr><td colspan="2">Belum ada kategori.</td></tr>
-        @endforelse
+        @endforeach
     </table>
+    @endif
 </div>
 @endsection
