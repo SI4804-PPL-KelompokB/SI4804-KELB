@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             KendaraanSeeder::class,
             PengumumanSeeder::class,
             ArsipLaporanSeeder::class,
+            StokSeeder::class,
         ]);
     }
 }
