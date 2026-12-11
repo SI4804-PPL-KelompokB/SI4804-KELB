@@ -159,8 +159,11 @@ Route::middleware('auth')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
         Route::get('/persetujuan', [PersetujuanController::class, 'index']);
-        Route::post('/persetujuan', [PersetujuanController::class, 'store']);
         Route::get('/persetujuan/{id}', [PersetujuanController::class, 'show']);
+    });
+
+    Route::middleware('role:faskes,penyedia')->group(function () {
+        Route::post('/persetujuan', [PersetujuanController::class, 'store']);
         Route::put('/persetujuan/{id}', [PersetujuanController::class, 'update']);
         Route::delete('/persetujuan/{id}', [PersetujuanController::class, 'destroy']);
     });

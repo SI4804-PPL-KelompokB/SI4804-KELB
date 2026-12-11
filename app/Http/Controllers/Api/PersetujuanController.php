@@ -102,10 +102,10 @@ class PersetujuanController extends Controller
             ], 404);
         }
 
-        if ($user->hasRole(['penyedia', 'faskes']) && $rekomendasi->penyedia_faskes_id !== $user->faskes_id) {
+        if (! $user->hasRole(['penyedia', 'faskes']) || $rekomendasi->penyedia_faskes_id !== $user->faskes_id) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Akses ditolak: hanya faskes penyedia terkait atau Dinas Kesehatan yang dapat memberikan persetujuan bantuan ini.',
+                'message' => 'Akses ditolak: hanya fasilitas penyedia yang ditunjuk yang dapat memberikan persetujuan bantuan ini.',
             ], 403);
         }
 
@@ -333,12 +333,8 @@ class PersetujuanController extends Controller
 
     private function authorizeSupplierMutation(User $user, Persetujuan $persetujuan): ?JsonResponse
     {
-        if ($user->hasRole(['admin', 'dinkes'])) {
-            return null;
-        }
-
         $rekomendasi = $persetujuan->rekomendasi;
-        if ($rekomendasi && $rekomendasi->penyedia_faskes_id === $user->faskes_id) {
+        if ($user->hasRole(['penyedia', 'faskes']) && $rekomendasi && $rekomendasi->penyedia_faskes_id === $user->faskes_id) {
             return null;
         }
 

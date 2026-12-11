@@ -20,8 +20,6 @@
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
                     </svg>
-                    <span>PBI-07 &amp; PBI-08</span>
-                    <span class="text-slate-300">&bull;</span>
                     <span class="text-slate-500 normal-case font-medium">Permintaan Darurat &amp; Detail Item Obat</span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -65,7 +63,7 @@
             <div class="text-xs sm:text-sm">
                 <h2 class="font-bold text-amber-950">Master Tingkat Urgensi Belum Tersedia</h2>
                 <p class="text-amber-800 mt-0.5 leading-relaxed">
-                    Data referensi tingkat urgensi (<code class="px-1.5 py-0.5 rounded bg-amber-100/80 font-mono text-xs">urgensi</code>) belum diisi pada sistem (dikelola melalui PBI-11). Pembuatan permintaan darurat baru dinonaktifkan sementara hingga minimal satu tingkat urgensi tersedia.
+                    Data referensi tingkat urgensi (<code class="px-1.5 py-0.5 rounded bg-amber-100/80 font-mono text-xs">urgensi</code>) belum diisi pada sistem (dikelola melalui menu Tingkat Urgensi). Pembuatan permintaan darurat baru dinonaktifkan sementara hingga minimal satu tingkat urgensi tersedia.
                 </p>
             </div>
         </div>
@@ -134,18 +132,7 @@
                     </span>
                 @endif
 
-                <button
-                    type="button"
-                    id="btn-refresh-permintaan"
-                    onclick="loadPermintaanList()"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition cursor-pointer"
-                    title="Muat ulang daftar permintaan"
-                >
-                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                    <span>Muat Ulang</span>
-                </button>
+
             </div>
         </div>
 
@@ -610,7 +597,7 @@
             diajukan: 'bg-amber-50 text-amber-800 border-amber-200',
             diproses: 'bg-indigo-50 text-indigo-700 border-indigo-200',
             disetujui: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-            dikirim: 'bg-sky-50 text-sky-700 border-sky-200',
+            dikirim: 'bg-teal-50 text-teal-700 border-teal-200',
             diterima: 'bg-teal-50 text-teal-700 border-teal-200',
             dibatalkan: 'bg-red-50 text-red-700 border-red-200',
         };
@@ -740,7 +727,7 @@
                 <button
                     type="button"
                     onclick="openItemsModal(${Number(item.id)}, '${escapeHtml(String(item.status || ''))}')"
-                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-semibold transition cursor-pointer"
+                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-700 text-xs font-semibold transition cursor-pointer"
                     title="Lihat atau kelola detail item obat"
                 >
                     Item Obat (${itemsCount})

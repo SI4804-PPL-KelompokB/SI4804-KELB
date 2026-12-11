@@ -16,8 +16,6 @@
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
                     </svg>
-                    <span>PBI-02</span>
-                    <span class="text-slate-300">•</span>
                     <span class="text-slate-500 normal-case font-medium">Manajemen Profil Fasilitas Kesehatan</span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -308,7 +306,7 @@
                     value="{{ old('nama_faskes') }}"
                     placeholder="Contoh: Puskesmas Sukamaju"
                     maxlength="255"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition"
                     autocomplete="off"
                 >
                 @error('nama_faskes')
@@ -324,7 +322,7 @@
                 <select
                     id="tambah-jenis"
                     name="jenis"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition"
                 >
                     <option value="">-- Pilih Jenis --</option>
                     @foreach (\App\Models\Faskes::JENIS as $j)
@@ -344,7 +342,7 @@
                 <select
                     id="tambah-wilayah_id"
                     name="wilayah_id"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition"
                 >
                     <option value="">-- Pilih Wilayah --</option>
                     @foreach ($wilayah as $w)
@@ -367,7 +365,7 @@
                     rows="2"
                     maxlength="1000"
                     placeholder="Jl. Contoh No. 123, Kelurahan, Kecamatan"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition resize-none"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition resize-none"
                 >{{ old('alamat') }}</textarea>
                 @error('alamat')
                 <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
@@ -386,7 +384,7 @@
                         name="kota"
                         value="{{ old('kota', 'Kota Bandung') }}"
                         maxlength="255"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition"
                     >
                     @error('kota')
                     <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
@@ -403,7 +401,7 @@
                         value="{{ old('telepon') }}"
                         maxlength="30"
                         placeholder="022-xxxxxxx"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition"
                     >
                     @error('telepon')
                     <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
@@ -420,7 +418,7 @@
                     <div>
                         <label for="tambah-latitude" class="block text-xs font-semibold text-slate-700 mb-1.5">Latitude</label>
                         <input type="text" inputmode="decimal" id="tambah-latitude" name="latitude" value="{{ old('latitude') }}" placeholder="-6.9175"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition">
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition">
                         @error('latitude')
                         <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
                         @enderror
@@ -428,7 +426,7 @@
                     <div>
                         <label for="tambah-longitude" class="block text-xs font-semibold text-slate-700 mb-1.5">Longitude</label>
                         <input type="text" inputmode="decimal" id="tambah-longitude" name="longitude" value="{{ old('longitude') }}" placeholder="107.6191"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition">
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition">
                         @error('longitude')
                         <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
                         @enderror
@@ -498,7 +496,7 @@
                     id="edit-nama_faskes"
                     name="nama_faskes"
                     maxlength="255"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition"
                     autocomplete="off"
                 >
             </div>
@@ -511,7 +509,7 @@
                 <select
                     id="edit-jenis"
                     name="jenis"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition"
                 >
                     @foreach (\App\Models\Faskes::JENIS as $j)
                     <option value="{{ $j }}">{{ $j }}</option>
@@ -527,7 +525,7 @@
                 <select
                     id="edit-wilayah_id"
                     name="wilayah_id"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition"
                 >
                     <option value="">-- Pilih Wilayah --</option>
                     @foreach ($wilayah as $w)
@@ -546,7 +544,7 @@
                     name="alamat"
                     rows="2"
                     maxlength="1000"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition resize-none"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition resize-none"
                 ></textarea>
             </div>
 
@@ -555,12 +553,12 @@
                 <div>
                     <label for="edit-kota" class="block text-xs font-semibold text-slate-700 mb-1.5">Kota</label>
                     <input type="text" id="edit-kota" name="kota" maxlength="255"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition">
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition">
                 </div>
                 <div>
                     <label for="edit-telepon" class="block text-xs font-semibold text-slate-700 mb-1.5">Telepon</label>
                     <input type="text" id="edit-telepon" name="telepon" maxlength="30"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition">
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition">
                 </div>
             </div>
 
@@ -573,7 +571,7 @@
                     <div>
                         <label for="edit-latitude" class="block text-xs font-semibold text-slate-700 mb-1.5">Latitude</label>
                         <input type="text" inputmode="decimal" id="edit-latitude" name="latitude" value="" placeholder="-6.9175"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition">
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition">
                         @error('latitude')
                         <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
                         @enderror
@@ -581,7 +579,7 @@
                     <div>
                         <label for="edit-longitude" class="block text-xs font-semibold text-slate-700 mb-1.5">Longitude</label>
                         <input type="text" inputmode="decimal" id="edit-longitude" name="longitude" value="" placeholder="107.6191"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition">
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition">
                         @error('longitude')
                         <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
                         @enderror

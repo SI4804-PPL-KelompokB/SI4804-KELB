@@ -60,19 +60,25 @@
             </div>
         </a>
 
-        <div class="bg-slate-50/80 rounded-2xl p-6 border border-dashed border-slate-200 flex items-start gap-4">
-            <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center shrink-0">
+        <a
+            href="{{ route('rekomendasi.index') }}"
+            class="group bg-white rounded-2xl p-6 border border-slate-200/80 hover:border-teal-300 shadow-2xs hover:shadow-sm transition flex items-start gap-4"
+        >
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center shrink-0 transition">
                 <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
                 </svg>
             </div>
-            <div>
-                <h2 class="text-base font-bold text-slate-700">Koordinasi &amp; Rekomendasi Distribusi</h2>
+            <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-base font-bold text-slate-900 group-hover:text-teal-700 transition">Koordinasi &amp; Rekomendasi Distribusi</h2>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Aktif</span>
+                </div>
                 <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Antarmuka pemantauan permintaan lintas faskes dan mesin rekomendasi distribusi (PBI-12) akan ditambahkan pada tahap berikutnya.
+                    Pantau permintaan darurat lintas faskes dan tinjau rekomendasi pencocokan dengan stok surplus yang tersedia.
                 </p>
             </div>
-        </div>
+        </a>
     </div>
 
     <!-- Informasi Status Autentikasi Pengguna & Sesi Aktif -->
@@ -120,7 +126,7 @@
         </div>
 
         <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Sesi &amp; Keamanan (NF1)</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Sesi &amp; Keamanan</h3>
             <div class="space-y-3 text-xs sm:text-sm">
                 <div>
                     <span class="text-slate-400 block text-[11px]">Waktu Login Terakhir:</span>

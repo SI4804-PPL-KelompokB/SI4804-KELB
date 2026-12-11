@@ -9,8 +9,6 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative">
             <div>
                 <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-600 mb-1">
-                    <span>PBI-04</span>
-                    <span class="text-slate-300">&bull;</span>
                     <span class="text-slate-500 normal-case font-medium">Master Kategori Obat</span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">

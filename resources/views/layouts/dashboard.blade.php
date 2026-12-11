@@ -61,9 +61,58 @@
                 transform: rotate(180deg);
             }
         }
+
+        /* Mode cetak khusus dokumen Surat Jalan: sembunyikan seluruh navigasi aplikasi. */
+        @media print {
+            body.print-surat-jalan-page {
+                display: block !important;
+                min-height: 0 !important;
+                background: #fff !important;
+                color: #111827 !important;
+            }
+            body.print-surat-jalan-page #sidebar-backdrop,
+            body.print-surat-jalan-page #app-sidebar,
+            body.print-surat-jalan-page header,
+            body.print-surat-jalan-page footer,
+            body.print-surat-jalan-page .print\:hidden {
+                display: none !important;
+            }
+            body.print-surat-jalan-page > div,
+            body.print-surat-jalan-page #main-content {
+                display: block !important;
+                width: 100% !important;
+                max-width: none !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+                box-shadow: none !important;
+                background: #fff !important;
+            }
+            body.print-surat-jalan-page .surat-jalan-print {
+                width: 100% !important;
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                gap: 12px !important;
+            }
+            body.print-surat-jalan-page .surat-jalan-print .print-card {
+                break-inside: avoid;
+                page-break-inside: avoid;
+                box-shadow: none !important;
+            }
+            body.print-surat-jalan-page a {
+                color: inherit !important;
+                text-decoration: none !important;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 12mm;
+            }
+        }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex">
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex {{ request()->routeIs('pengiriman.show') ? 'print-surat-jalan-page' : '' }}">
 @php
     $authUser = auth()->user();
     $userRole = strtolower($authUser->role ?? '');

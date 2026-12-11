@@ -387,6 +387,13 @@ class RekomendasiController extends Controller
             ], 404);
         }
 
+        if ($rekomendasi->latestPersetujuan()->exists()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Rekomendasi tidak dapat dialihkan setelah penyedia memberikan tanggapan. Batalkan persetujuan terlebih dahulu jika belum ada surat jalan.',
+            ], 422);
+        }
+
         if ($rekomendasi->permintaan->faskes_id === (int) $validated['penyedia_faskes_id']) {
             return response()->json([
                 'status' => 'error',
@@ -416,10 +423,6 @@ class RekomendasiController extends Controller
 
         if (array_key_exists('catatan', $validated)) {
             $payload['catatan'] = $validated['catatan'];
-        }
-
-        if (! empty($validated['status'])) {
-            $payload['status'] = $validated['status'];
         }
 
         $rekomendasi->update($payload);
@@ -467,11 +470,18 @@ class RekomendasiController extends Controller
             ], 404);
         }
 
-        if ($user->hasRole(['faskes', 'penyedia']) && $rekomendasi->penyedia_faskes_id !== $user->faskes_id) {
+        if (! $user->hasRole(['faskes', 'penyedia']) || $rekomendasi->penyedia_faskes_id !== $user->faskes_id) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Akses ditolak: hanya faskes penyedia terkait atau Dinas Kesehatan yang dapat memproses status rekomendasi ini.',
+                'message' => 'Akses ditolak: hanya fasilitas penyedia yang ditunjuk yang dapat memberikan tanggapan rekomendasi ini.',
             ], 403);
+        }
+
+        if ($rekomendasi->persetujuan()->whereHas('pengiriman')->exists()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Status rekomendasi tidak dapat diubah setelah surat jalan diterbitkan.',
+            ], 422);
         }
 
         $validated = $request->validate([
@@ -504,12 +514,18 @@ class RekomendasiController extends Controller
             );
 
             $permintaan = $rekomendasi->permintaan;
-            if (
-                $permintaan
-                && $validated['status'] === Rekomendasi::STATUS_DISETUJUI
-                && in_array($permintaan->status, [Permintaan::STATUS_DIAJUKAN, Permintaan::STATUS_DIPROSES], true)
-            ) {
-                $permintaan->update(['status' => Permintaan::STATUS_DISETUJUI]);
+            if ($permintaan && ! in_array($permintaan->status, [Permintaan::STATUS_DIKIRIM, Permintaan::STATUS_DITERIMA], true)) {
+                $hasApprovedRecommendation = Rekomendasi::where('permintaan_id', $permintaan->id)
+                    ->where('status', Rekomendasi::STATUS_DISETUJUI)
+                    ->exists();
+
+                $nextStatus = $hasApprovedRecommendation
+                    ? Permintaan::STATUS_DISETUJUI
+                    : Permintaan::STATUS_DIPROSES;
+
+                if ($permintaan->status !== $nextStatus) {
+                    $permintaan->update(['status' => $nextStatus]);
+                }
             }
         });
 

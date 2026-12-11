@@ -273,6 +273,22 @@ class PengirimanController extends Controller
             ], 422);
         }
 
+        if (! empty($validated['status'])) {
+            $statusRank = [
+                Pengiriman::STATUS_DISIAPKAN => 0,
+                Pengiriman::STATUS_DIKIRIM => 1,
+                Pengiriman::STATUS_DALAM_PERJALANAN => 2,
+                Pengiriman::STATUS_DITERIMA => 3,
+            ];
+
+            if (($statusRank[$validated['status']] ?? -1) < ($statusRank[$pengiriman->status] ?? -1)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Status pengiriman tidak boleh mundur ke tahap sebelumnya.',
+                ], 422);
+            }
+        }
+
         if (! empty($validated['kurir_id']) && (int) $validated['kurir_id'] !== $pengiriman->kurir_id) {
             $newKurir = Kendaraan::find($validated['kurir_id']);
             if (! $newKurir || $newKurir->faskes_id !== $user->faskes_id) {
@@ -460,6 +476,13 @@ class PengirimanController extends Controller
             ], 422);
         }
 
+        if (! in_array($pengiriman->status, [Pengiriman::STATUS_DIKIRIM, Pengiriman::STATUS_DALAM_PERJALANAN], true)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Penerimaan hanya dapat dikonfirmasi setelah pengiriman berstatus dikirim atau dalam perjalanan.',
+            ], 422);
+        }
+
         DB::transaction(function () use ($pengiriman, $permintaan) {
             $pengiriman->update(['status' => Pengiriman::STATUS_DITERIMA]);
 
@@ -490,7 +513,7 @@ class PengirimanController extends Controller
     {
         $rekomendasi = $pengiriman->persetujuan?->rekomendasi;
 
-        if ($rekomendasi && $rekomendasi->penyedia_faskes_id === $user->faskes_id) {
+        if ($user->hasRole(['penyedia', 'faskes']) && $rekomendasi && $rekomendasi->penyedia_faskes_id === $user->faskes_id) {
             return null;
         }
 

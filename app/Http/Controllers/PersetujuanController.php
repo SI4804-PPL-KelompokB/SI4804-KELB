@@ -13,7 +13,7 @@ class PersetujuanController extends Controller
     public function index(): View
     {
         $user = Auth::user()->load('faskes');
-        $canRespond = $user->hasRole(['penyedia', 'faskes', 'dinkes', 'admin'])
+        $canRespond = $user->hasRole(['penyedia', 'faskes'])
             && (bool) $user->is_active;
 
         return view('persetujuan.index', compact('user', 'canRespond'));
