@@ -7,6 +7,7 @@ use App\Http\Controllers\FaskesController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\ObatController;
+use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PenawaranController;
 use App\Http\Controllers\PenawaranItemController;
 use App\Http\Controllers\PengirimanController;
@@ -121,6 +122,35 @@ Route::middleware('auth')->group(function () {
         Route::resource('faskes', FaskesController::class)
             ->only(['store', 'update', 'destroy'])
             ->parameters(['faskes' => 'faskes']);
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-03: Pengelolaan Data Pegawai / PIC Faskes
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:admin,dinkes,faskes')->group(function () {
+        Route::get('/pegawai', [PegawaiController::class, 'index'])->name('pegawai.index');
+        Route::get('/pegawai/export/csv', [PegawaiController::class, 'exportCsv'])->name('pegawai.export');
+        Route::get('/pegawai/{pegawai}', [PegawaiController::class, 'show'])
+            ->whereNumber('pegawai')
+            ->name('pegawai.show');
+    });
+
+    Route::middleware('role:admin,dinkes')->group(function () {
+        Route::post('/pegawai', [PegawaiController::class, 'store'])->name('pegawai.store');
+        Route::put('/pegawai/{pegawai}', [PegawaiController::class, 'update'])
+            ->whereNumber('pegawai')
+            ->name('pegawai.update');
+        Route::delete('/pegawai/{pegawai}', [PegawaiController::class, 'destroy'])
+            ->whereNumber('pegawai')
+            ->name('pegawai.destroy');
+        Route::patch('/pegawai/{pegawai}/toggle-status', [PegawaiController::class, 'toggleStatus'])
+            ->whereNumber('pegawai')
+            ->name('pegawai.toggle-status');
+        Route::patch('/pegawai/{pegawai}/reset-password', [PegawaiController::class, 'resetPassword'])
+            ->whereNumber('pegawai')
+            ->name('pegawai.reset-password');
     });
 
     /*

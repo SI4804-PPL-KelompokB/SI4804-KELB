@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,9 +25,6 @@ class Faskes extends Model
         'longitude',
     ];
 
-    /**
-     * Jenis faskes yang diizinkan.
-     */
     public const JENIS = [
         'Puskesmas',
         'Rumah Sakit',
@@ -34,59 +32,115 @@ class Faskes extends Model
         'Gudang Farmasi',
     ];
 
-    // Relasi wilayah
     public function wilayah(): BelongsTo
     {
         return $this->belongsTo(Wilayah::class, 'wilayah_id');
     }
 
-    // Relasi users
     public function users(): HasMany
     {
         return $this->hasMany(User::class, 'faskes_id');
     }
 
-    // Relasi permintaan
     public function permintaan(): HasMany
     {
         return $this->hasMany(Permintaan::class, 'faskes_id');
     }
 
-    // Relasi kendaraan
     public function kendaraan(): HasMany
     {
         return $this->hasMany(Kendaraan::class, 'faskes_id');
     }
 
-    // PBI-09: Relasi penawaran
     public function penawaran(): HasMany
     {
         return $this->hasMany(Penawaran::class, 'faskes_id');
     }
 
-    // PBI-12: Relasi rekomendasi
     public function rekomendasi(): HasMany
     {
         return $this->hasMany(Rekomendasi::class, 'penyedia_faskes_id');
     }
 
-    // PBI-06: Relasi stok obat
     public function stok(): HasMany
     {
         return $this->hasMany(Stok::class, 'faskes_id');
     }
 
-    /**
-     * Memeriksa apakah faskes masih direferensikan
-     * oleh entitas operasional lain.
-     */
+    public function picFaskes(): HasMany
+    {
+        return $this->hasMany(PicFaskes::class, 'faskes_id');
+    }
+
+    public function scopeFilter(Builder $query, array $filters): Builder
+    {
+        $keyword = trim((string) ($filters['q'] ?? $filters['search'] ?? ''));
+        $jenis = (string) ($filters['jenis'] ?? '');
+        $wilayahId = (string) ($filters['wilayah_id'] ?? '');
+
+        if ($keyword !== '') {
+            $query->where(function (Builder $q) use ($keyword) {
+                $q->where('nama_faskes', 'like', '%' . $keyword . '%')
+                    ->orWhere('kota', 'like', '%' . $keyword . '%');
+            });
+        }
+
+        if (in_array($jenis, self::JENIS, true)) {
+            $query->where('jenis', $jenis);
+        }
+
+        if (ctype_digit($wilayahId)) {
+            $query->where('wilayah_id', (int) $wilayahId);
+        }
+
+        return $query;
+    }
+
+    public function deletionBlockers(): array
+    {
+        $relations = [
+            'users' => 'pengguna terdaftar',
+            'picFaskes' => 'data PIC faskes',
+            'permintaan' => 'permintaan darurat',
+            'penawaran' => 'data penawaran',
+            'kendaraan' => 'kendaraan/kurir',
+            'rekomendasi' => 'data rekomendasi distribusi',
+            'stok' => 'data stok obat',
+        ];
+
+        $blockers = [];
+
+        foreach ($relations as $relation => $label) {
+            if ($this->{$relation}()->exists()) {
+                $blockers[] = $label;
+            }
+        }
+
+        return $blockers;
+    }
+
     public function isReferenced(): bool
     {
-        return $this->users()->exists()
-            || $this->permintaan()->exists()
-            || $this->penawaran()->exists()
-            || $this->kendaraan()->exists()
-            || $this->rekomendasi()->exists()
-            || $this->stok()->exists();
+        return $this->deletionBlockers() !== [];
+    }
+
+    public static function recordLog(
+        string $aktivitas,
+        string $deskripsi,
+        ?int $idReferensi = null,
+        ?int $faskesId = null
+    ): void {
+        if (! class_exists(LogAktivitas::class)) {
+            return;
+        }
+
+        LogAktivitas::record(
+            $aktivitas,
+            $deskripsi,
+            'faskes',
+            $idReferensi,
+            null,
+            $faskesId
+        );
     }
 }

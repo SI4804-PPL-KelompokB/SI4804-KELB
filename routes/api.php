@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\FaskesController;
 use App\Http\Controllers\Api\InboxController;
 use App\Http\Controllers\Api\KurirController;
+use App\Http\Controllers\Api\PegawaiController;
 use App\Http\Controllers\Api\PenawaranController;
 use App\Http\Controllers\Api\PenawaranItemController;
 use App\Http\Controllers\Api\PengirimanController;
@@ -50,6 +51,19 @@ Route::middleware('auth')->group(function () {
         Route::post('/faskes', [FaskesController::class, 'store']);
         Route::put('/faskes/{id}', [FaskesController::class, 'update']);
         Route::delete('/faskes/{id}', [FaskesController::class, 'destroy']);
+    });
+
+    // =========================================================================
+    // PBI-03: Pengelolaan Data Pegawai / PIC Faskes
+    // =========================================================================
+    Route::get('/pegawai', [PegawaiController::class, 'index']);
+    Route::get('/pegawai/{id}', [PegawaiController::class, 'show'])->whereNumber('id');
+
+    Route::middleware('role:admin,dinkes')->group(function () {
+        Route::post('/pegawai', [PegawaiController::class, 'store']);
+        Route::put('/pegawai/{id}', [PegawaiController::class, 'update'])->whereNumber('id');
+        Route::delete('/pegawai/{id}', [PegawaiController::class, 'destroy'])->whereNumber('id');
+        Route::patch('/pegawai/{id}/toggle-status', [PegawaiController::class, 'toggleStatus'])->whereNumber('id');
     });
 
     // =========================================================================
