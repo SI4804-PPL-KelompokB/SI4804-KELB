@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Rekomendasi extends Model
 {
@@ -55,5 +57,15 @@ class Rekomendasi extends Model
     public function dinkesUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'dinkes_user_id');
+    }
+
+    public function persetujuan(): HasMany
+    {
+        return $this->hasMany(Persetujuan::class, 'rekomendasi_id');
+    }
+
+    public function latestPersetujuan(): HasOne
+    {
+        return $this->hasOne(Persetujuan::class, 'rekomendasi_id')->latestOfMany();
     }
 }

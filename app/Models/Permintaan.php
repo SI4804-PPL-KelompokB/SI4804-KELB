@@ -12,6 +12,10 @@ class Permintaan extends Model
     use HasFactory;
 
     public const STATUS_DIAJUKAN = 'diajukan';
+    public const STATUS_DIPROSES = 'diproses';
+    public const STATUS_DISETUJUI = 'disetujui';
+    public const STATUS_DIKIRIM = 'dikirim';
+    public const STATUS_DITERIMA = 'diterima';
 
     protected $table = 'permintaan';
 
@@ -19,6 +23,7 @@ class Permintaan extends Model
         'faskes_id',
         'urgensi_id',
         'user_id',
+        'pengiriman_id',
         'status',
         'catatan',
     ];
@@ -41,6 +46,16 @@ class Permintaan extends Model
     public function items(): HasMany
     {
         return $this->hasMany(PermintaanItem::class, 'permintaan_id');
+    }
+
+    public function rekomendasi(): HasMany
+    {
+        return $this->hasMany(Rekomendasi::class, 'permintaan_id');
+    }
+
+    public function pengiriman(): BelongsTo
+    {
+        return $this->belongsTo(Pengiriman::class, 'pengiriman_id');
     }
 
     public function isEditable(): bool

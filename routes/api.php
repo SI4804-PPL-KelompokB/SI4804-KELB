@@ -2,11 +2,14 @@
 
 use App\Http\Controllers\Api\FaskesController;
 use App\Http\Controllers\Api\InboxController;
+use App\Http\Controllers\Api\KurirController;
 use App\Http\Controllers\Api\PenawaranController;
 use App\Http\Controllers\Api\PenawaranItemController;
+use App\Http\Controllers\Api\PengirimanController;
 use App\Http\Controllers\Api\PengumumanController;
 use App\Http\Controllers\Api\PermintaanController;
 use App\Http\Controllers\Api\PermintaanItemController;
+use App\Http\Controllers\Api\PersetujuanController;
 use App\Http\Controllers\Api\RekomendasiController;
 use App\Http\Controllers\Api\UrgensiController;
 use App\Http\Controllers\Api\WilayahController;
@@ -136,6 +139,9 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,dinkes,faskes')->group(function () {
         Route::get('/rekomendasi-distribusi', [RekomendasiController::class, 'rekomendasiDistribusi']);
         Route::get('/permintaan/{id}/rekomendasi', [RekomendasiController::class, 'forPermintaan']);
+    });
+
+    Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
         Route::get('/rekomendasi', [RekomendasiController::class, 'index']);
         Route::get('/rekomendasi/{id}', [RekomendasiController::class, 'show']);
         Route::patch('/rekomendasi/{id}/status', [RekomendasiController::class, 'updateStatus']);
@@ -145,6 +151,57 @@ Route::middleware('auth')->group(function () {
         Route::post('/rekomendasi', [RekomendasiController::class, 'store']);
         Route::put('/rekomendasi/{id}', [RekomendasiController::class, 'update']);
         Route::delete('/rekomendasi/{id}', [RekomendasiController::class, 'destroy']);
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
+| PBI-13: Tanggapan / Persetujuan Bantuan (Dzakwan Ahmad Khairy)
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth')->group(function () {
+    Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
+        Route::get('/persetujuan', [PersetujuanController::class, 'index']);
+        Route::post('/persetujuan', [PersetujuanController::class, 'store']);
+        Route::get('/persetujuan/{id}', [PersetujuanController::class, 'show']);
+        Route::put('/persetujuan/{id}', [PersetujuanController::class, 'update']);
+        Route::delete('/persetujuan/{id}', [PersetujuanController::class, 'destroy']);
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
+| PBI-14: Data Kendaraan / Kurir Internal (Dzakwan Ahmad Khairy)
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth')->group(function () {
+    Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
+        Route::get('/kurir', [KurirController::class, 'index']);
+        Route::get('/kurir/{id}', [KurirController::class, 'show']);
+    });
+
+    Route::middleware('role:penyedia,faskes')->group(function () {
+        Route::post('/kurir', [KurirController::class, 'store']);
+        Route::put('/kurir/{id}', [KurirController::class, 'update']);
+        Route::delete('/kurir/{id}', [KurirController::class, 'destroy']);
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
+| PBI-15: Surat Jalan / Pengiriman (Dzakwan Ahmad Khairy)
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth')->group(function () {
+    Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
+        Route::get('/pengiriman', [PengirimanController::class, 'index']);
+        Route::get('/pengiriman/{id}', [PengirimanController::class, 'show']);
+    });
+
+    Route::middleware('role:penyedia,faskes')->group(function () {
+        Route::post('/pengiriman', [PengirimanController::class, 'store']);
+        Route::put('/pengiriman/{id}', [PengirimanController::class, 'update']);
+        Route::delete('/pengiriman/{id}', [PengirimanController::class, 'destroy']);
     });
 });
 
