@@ -46,17 +46,9 @@ class FaskesController extends Controller
             $filters['wilayah_id'] = '';
         }
 
-        $query = Faskes::with('wilayah')->orderBy('nama_faskes');
-
-        if ($filters['q'] !== '') {
-            $query->where('nama_faskes', 'like', '%' . $filters['q'] . '%');
-        }
-        if ($filters['jenis'] !== '') {
-            $query->where('jenis', $filters['jenis']);
-        }
-        if ($filters['wilayah_id'] !== '') {
-            $query->where('wilayah_id', (int) $filters['wilayah_id']);
-        }
+        $query = Faskes::with('wilayah')
+            ->filter($filters)
+            ->orderBy('nama_faskes');
 
         $faskes      = $query->paginate(10)->withQueryString();
         $wilayah     = Wilayah::orderBy('nama_wilayah')->get();
@@ -76,6 +68,13 @@ class FaskesController extends Controller
     {
         $faskes = Faskes::create($request->validated());
 
+        Faskes::recordLog(
+            'TAMBAH_FASKES',
+            "Menambahkan fasilitas kesehatan '{$faskes->nama_faskes}' ({$faskes->jenis}).",
+            $faskes->id,
+            $faskes->id
+        );
+
         return redirect()->route('faskes.index')
             ->with('success', "Fasilitas Kesehatan \"{$faskes->nama_faskes}\" berhasil ditambahkan.");
     }
@@ -87,7 +86,15 @@ class FaskesController extends Controller
      */
     public function update(UpdateFaskesRequest $request, Faskes $faskes): RedirectResponse
     {
+        $oldNama = $faskes->nama_faskes;
         $faskes->update($request->validated());
+
+        Faskes::recordLog(
+            'UPDATE_FASKES',
+            "Memperbarui fasilitas kesehatan '{$oldNama}' menjadi '{$faskes->nama_faskes}' ({$faskes->jenis}).",
+            $faskes->id,
+            $faskes->id
+        );
 
         return redirect()->route('faskes.index')
             ->with('success', "Fasilitas Kesehatan \"{$faskes->nama_faskes}\" berhasil diperbarui.");
@@ -97,17 +104,26 @@ class FaskesController extends Controller
      * DELETE /faskes/{faskes}
      * Menghapus data faskes dari form Blade.
      * Izin: admin, dinkes.
-     * Proteksi: faskes yang masih memiliki pengguna terkait tidak dapat dihapus.
+     * Proteksi: faskes yang masih memiliki relasi aktif tidak dapat dihapus.
      */
     public function destroy(Faskes $faskes): RedirectResponse
     {
-        // Proteksi referensi: cegah penghapusan jika faskes masih dipakai user
-        if ($faskes->users()->exists()) {
+        $blockers = $faskes->deletionBlockers();
+        if ($blockers !== []) {
             return redirect()->route('faskes.index')
-                ->with('error', "Fasilitas Kesehatan \"{$faskes->nama_faskes}\" tidak dapat dihapus karena masih memiliki pengguna terdaftar.");
+                ->with('error', "Fasilitas Kesehatan \"{$faskes->nama_faskes}\" tidak dapat dihapus karena masih memiliki " . implode(', ', $blockers) . '.');
         }
 
         $namaFaskes = $faskes->nama_faskes;
+        $jenis = $faskes->jenis;
+        $faskesId = $faskes->id;
+
+        Faskes::recordLog(
+            'HAPUS_FASKES',
+            "Menghapus fasilitas kesehatan '{$namaFaskes}' ({$jenis}).",
+            $faskesId
+        );
+
         $faskes->delete();
 
         return redirect()->route('faskes.index')

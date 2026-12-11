@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -74,6 +75,95 @@ class Faskes extends Model
     public function stok(): HasMany
     {
         return $this->hasMany(Stok::class, 'faskes_id');
+    }
+
+    /**
+     * PBI-03: Get the PIC Faskes personnel assigned to this faskes.
+     */
+    public function picFaskes(): HasMany
+    {
+        return $this->hasMany(PicFaskes::class, 'faskes_id');
+    }
+
+    /**
+     * Scope filter pencarian nama/kota, jenis, dan wilayah.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function scopeFilter(Builder $query, array $filters): Builder
+    {
+        $keyword = trim((string) ($filters['q'] ?? $filters['search'] ?? ''));
+        $jenis = (string) ($filters['jenis'] ?? '');
+        $wilayahId = (string) ($filters['wilayah_id'] ?? '');
+
+        if ($keyword !== '') {
+            $query->where(function (Builder $q) use ($keyword) {
+                $q->where('nama_faskes', 'like', '%' . $keyword . '%')
+                    ->orWhere('kota', 'like', '%' . $keyword . '%');
+            });
+        }
+
+        if (in_array($jenis, self::JENIS, true)) {
+            $query->where('jenis', $jenis);
+        }
+
+        if (ctype_digit($wilayahId)) {
+            $query->where('wilayah_id', (int) $wilayahId);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Daftar relasi aktif yang mencegah penghapusan faskes.
+     *
+     * @return list<string>
+     */
+    public function deletionBlockers(): array
+    {
+        $relations = [
+            'users'      => 'pengguna terdaftar',
+            'picFaskes'  => 'data PIC faskes',
+            'permintaan' => 'permintaan darurat',
+            'kendaraan'  => 'kendaraan/kurir',
+            'stok'       => 'data stok obat',
+        ];
+
+        $blockers = [];
+        foreach ($relations as $relation => $label) {
+            if ($this->{$relation}()->exists()) {
+                $blockers[] = $label;
+            }
+        }
+
+        return $blockers;
+    }
+
+    /**
+     * Memeriksa apakah faskes masih direferensikan oleh entitas operasional lain.
+     */
+    public function isReferenced(): bool
+    {
+        return $this->deletionBlockers() !== [];
+    }
+
+    /**
+     * Catat aktivitas CRUD faskes ke LogAktivitas bila model tersedia.
+     */
+    public static function recordLog(string $aktivitas, string $deskripsi, ?int $idReferensi = null, ?int $faskesId = null): void
+    {
+        if (! class_exists(LogAktivitas::class)) {
+            return;
+        }
+
+        LogAktivitas::record(
+            $aktivitas,
+            $deskripsi,
+            'faskes',
+            $idReferensi,
+            null,
+            $faskesId
+        );
     }
 }
 
