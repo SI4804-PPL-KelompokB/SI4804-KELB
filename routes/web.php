@@ -15,6 +15,7 @@ use App\Http\Controllers\PersetujuanController;
 use App\Http\Controllers\RekomendasiController;
 use App\Http\Controllers\UrgensiController;
 use App\Http\Controllers\WilayahController;
+use App\Http\Controllers\TrackingController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -180,6 +181,17 @@ Route::middleware('auth')->group(function () {
     Route::get('/rekomendasi-distribusi', [RekomendasiController::class, 'index'])
         ->middleware('role:admin,dinkes,faskes')
         ->name('rekomendasi.index');
+    
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-16 Log Status Pengiriman (Tracking)
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get('/pengiriman/{pengiriman_id}/tracking', [TrackingController::class, 'show'])
+        ->middleware('role:admin,dinkes,faskes,penyedia')
+        ->whereNumber('pengiriman_id')
+        ->name('pengiriman.tracking');
 
     /*
     |--------------------------------------------------------------------------
