@@ -15,8 +15,6 @@
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
                     </svg>
-                    <span>PBI-12</span>
-                    <span class="text-slate-300">&bull;</span>
                     <span class="text-slate-500 normal-case font-medium">Rekomendasi &amp; Pencocokan Distribusi Obat</span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -86,7 +84,7 @@
         </div>
 
         <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex items-center gap-4">
-            <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+            <div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                 </svg>
@@ -416,14 +414,14 @@
                         ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200">Ditolak</span>`
                         : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Menunggu Persetujuan</span>`);
 
-                const canDecide = CAN_MANAGE || (USER_ROLE === 'faskes' && USER_FASKES_ID === r.penyedia_faskes_id);
+                const canDecide = ['faskes', 'penyedia'].includes(USER_ROLE) && USER_FASKES_ID && USER_FASKES_ID === r.penyedia_faskes_id;
                 const decisionBtns = canDecide && r.status === 'menunggu_persetujuan'
                     ? `<button type="button" onclick="ubahStatusRekomendasi(${r.id}, 'disetujui')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">Setujui</button>
                        <button type="button" onclick="ubahStatusRekomendasi(${r.id}, 'ditolak')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">Tolak</button>`
                     : '';
 
                 const shipmentLink = r.latest_persetujuan?.pengiriman?.id
-                    ? `<a href="/pengiriman/${r.latest_persetujuan.pengiriman.id}" class="inline-block px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold">${escapeHtml(r.latest_persetujuan.pengiriman.no_surat_jalan)}</a>`
+                    ? `<a href="/pengiriman/${r.latest_persetujuan.pengiriman.id}" class="inline-block px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-semibold">${escapeHtml(r.latest_persetujuan.pengiriman.no_surat_jalan)}</a>`
                     : (r.status === 'disetujui'
                         ? `<a href="/pengiriman" class="inline-block px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-semibold">Surat Jalan &rarr;</a>`
                         : '');

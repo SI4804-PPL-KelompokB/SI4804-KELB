@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePenawaranRequest;
 use App\Http\Requests\UpdatePenawaranRequest;
 use App\Models\Penawaran;
+use App\Models\Rekomendasi;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,7 +32,7 @@ class PenawaranController extends Controller
             return $guardError;
         }
 
-        $query = Penawaran::with(self::API_RELATIONS)->latest();
+        $query = Penawaran::with(self::API_RELATIONS)->withCount('items')->latest();
 
         if ($user->hasRole('faskes')) {
             $query->where('faskes_id', $user->faskes_id);
@@ -69,7 +70,7 @@ class PenawaranController extends Controller
             'catatan' => $catatan,
         ]);
 
-        $penawaran->load(self::API_RELATIONS);
+        $penawaran->load(self::API_RELATIONS)->loadCount('items');
 
         return response()->json([
             'status' => 'success',
@@ -149,7 +150,7 @@ class PenawaranController extends Controller
         }
 
         $penawaran->update($updates);
-        $penawaran->load(self::API_RELATIONS);
+        $penawaran->load(self::API_RELATIONS)->loadCount('items');
 
         return response()->json([
             'status' => 'success',
@@ -183,6 +184,17 @@ class PenawaranController extends Controller
             return response()->json([
                 'status' => 'error',
                 'message' => "Dokumen penawaran dengan status \"{$penawaran->status}\" tidak dapat dihapus.",
+            ], 422);
+        }
+
+        $isReferencedInActiveRekomendasi = Rekomendasi::whereIn('penawaran_item_id', $penawaran->items()->pluck('id'))
+            ->where('status', '!=', Rekomendasi::STATUS_DITOLAK)
+            ->exists();
+
+        if ($isReferencedInActiveRekomendasi) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Dokumen penawaran tidak dapat dihapus karena salah satu itemnya sedang digunakan pada rekomendasi distribusi aktif.',
             ], 422);
         }
 

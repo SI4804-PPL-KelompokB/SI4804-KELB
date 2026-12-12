@@ -49,7 +49,7 @@
             </div>
             <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-base font-bold text-slate-900 group-hover:text-teal-700 transition">Persetujuan Bantuan (PBI-13)</h2>
+                    <h2 class="text-base font-bold text-slate-900 group-hover:text-teal-700 transition">Persetujuan Bantuan</h2>
                     <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Aktif</span>
                 </div>
                 <p class="text-xs text-slate-500 mt-1 leading-relaxed">
@@ -62,14 +62,14 @@
             href="{{ route('penyedia.kendaraan.index') }}"
             class="group bg-white rounded-2xl p-6 border border-slate-200/80 hover:border-teal-300 shadow-2xs hover:shadow-sm transition flex items-start gap-4"
         >
-            <div class="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center shrink-0 transition">
+            <div class="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center shrink-0 transition">
                 <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
                 </svg>
             </div>
             <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-base font-bold text-slate-900 group-hover:text-teal-700 transition">Data Kendaraan / Kurir (PBI-14)</h2>
+                    <h2 class="text-base font-bold text-slate-900 group-hover:text-teal-700 transition">Data Kendaraan / Kurir</h2>
                     <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Aktif</span>
                 </div>
                 <p class="text-xs text-slate-500 mt-1 leading-relaxed">
@@ -89,7 +89,7 @@
             </div>
             <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-base font-bold text-slate-900 group-hover:text-teal-700 transition">Surat Jalan &amp; Pengiriman (PBI-15)</h2>
+                    <h2 class="text-base font-bold text-slate-900 group-hover:text-teal-700 transition">Surat Jalan &amp; Pengiriman</h2>
                     <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Aktif</span>
                 </div>
                 <p class="text-xs text-slate-500 mt-1 leading-relaxed">
@@ -169,7 +169,7 @@
         </div>
 
         <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Sesi &amp; Keamanan (NF1)</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Sesi &amp; Keamanan</h3>
             <div class="space-y-3 text-xs sm:text-sm">
                 <div>
                     <span class="text-slate-400 block text-[11px]">Waktu Login Terakhir:</span>

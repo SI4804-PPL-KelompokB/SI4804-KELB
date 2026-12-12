@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreKurirRequest;
+use App\Http\Requests\UpdateKurirRequest;
 use App\Models\Kendaraan;
 use App\Models\LogAktivitas;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -52,7 +53,7 @@ class KendaraanController extends Controller
     /**
      * PBI-14: Simpan data kendaraan/kurir baru ke database
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreKurirRequest $request): RedirectResponse
     {
         $user = Auth::user();
         if (! $user->faskes_id) {
@@ -60,22 +61,7 @@ class KendaraanController extends Controller
                 ->with('error', 'Akun Anda belum terhubung dengan fasilitas kesehatan.');
         }
 
-        $validated = $request->validate([
-            'nama_kurir' => ['required', 'string', 'max:255'],
-            'jenis_kendaraan' => ['required', 'string', 'in:'.implode(',', Kendaraan::JENIS_KENDARAAN)],
-            'plat_nomor' => ['required', 'string', 'max:20', 'unique:kendaraan,plat_nomor'],
-            'nomor_telepon' => ['nullable', 'string', 'max:20'],
-            'status' => ['required', 'string', 'in:aktif,nonaktif,maintenance'],
-            'keterangan' => ['nullable', 'string', 'max:500'],
-        ], [
-            'nama_kurir.required' => 'Nama kurir wajib diisi.',
-            'jenis_kendaraan.required' => 'Jenis kendaraan wajib dipilih.',
-            'jenis_kendaraan.in' => 'Jenis kendaraan yang dipilih tidak valid.',
-            'plat_nomor.required' => 'Plat nomor wajib diisi.',
-            'plat_nomor.unique' => 'Plat nomor sudah terdaftar di sistem.',
-            'status.required' => 'Status kendaraan wajib dipilih.',
-            'status.in' => 'Status kendaraan yang dipilih tidak valid.',
-        ]);
+        $validated = $request->validated();
 
         $validated['faskes_id'] = $user->faskes_id;
 
@@ -116,7 +102,7 @@ class KendaraanController extends Controller
     /**
      * PBI-14: Update data kendaraan/kurir di database
      */
-    public function update(Request $request, Kendaraan $kendaraan): RedirectResponse
+    public function update(UpdateKurirRequest $request, Kendaraan $kendaraan): RedirectResponse
     {
         $user = Auth::user();
 
@@ -126,22 +112,7 @@ class KendaraanController extends Controller
                 ->with('error', 'Akses ditolak: Kendaraan ini bukan milik fasilitas Anda.');
         }
 
-        $validated = $request->validate([
-            'nama_kurir' => ['required', 'string', 'max:255'],
-            'jenis_kendaraan' => ['required', 'string', 'in:'.implode(',', Kendaraan::JENIS_KENDARAAN)],
-            'plat_nomor' => ['required', 'string', 'max:20', 'unique:kendaraan,plat_nomor,'.$kendaraan->id],
-            'nomor_telepon' => ['nullable', 'string', 'max:20'],
-            'status' => ['required', 'string', 'in:aktif,nonaktif,maintenance'],
-            'keterangan' => ['nullable', 'string', 'max:500'],
-        ], [
-            'nama_kurir.required' => 'Nama kurir wajib diisi.',
-            'jenis_kendaraan.required' => 'Jenis kendaraan wajib dipilih.',
-            'jenis_kendaraan.in' => 'Jenis kendaraan yang dipilih tidak valid.',
-            'plat_nomor.required' => 'Plat nomor wajib diisi.',
-            'plat_nomor.unique' => 'Plat nomor sudah terdaftar oleh kendaraan lain.',
-            'status.required' => 'Status kendaraan wajib dipilih.',
-            'status.in' => 'Status kendaraan yang dipilih tidak valid.',
-        ]);
+        $validated = $request->validated();
 
         $oldPlat = $kendaraan->plat_nomor;
         $kendaraan->update($validated);

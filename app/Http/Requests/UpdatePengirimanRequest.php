@@ -25,7 +25,7 @@ class UpdatePengirimanRequest extends FormRequest
             'kurir_id' => ['sometimes', 'required', 'integer', 'exists:kendaraan,id'],
             'tgl_kirim' => ['nullable', 'date'],
             'estimasi_tiba' => ['nullable', 'date'],
-            'status' => ['sometimes', 'required', 'string', Rule::in(Pengiriman::ALLOWED_STATUSES)],
+            'status' => ['sometimes', 'required', 'string', Rule::in([Pengiriman::STATUS_DISIAPKAN, Pengiriman::STATUS_DIKIRIM, Pengiriman::STATUS_DALAM_PERJALANAN])],
         ];
     }
 
@@ -36,7 +36,7 @@ class UpdatePengirimanRequest extends FormRequest
             'kurir_id.exists' => 'Data kurir / kendaraan tidak ditemukan.',
             'tgl_kirim.date' => 'Format tanggal kirim tidak valid.',
             'estimasi_tiba.date' => 'Format estimasi tiba tidak valid.',
-            'status.in' => 'Status pengiriman tidak valid.',
+            'status.in' => 'Status pengiriman harus disiapkan, dikirim, atau dalam perjalanan. Status diterima dicatat melalui berita acara penerimaan.',
         ];
     }
 }

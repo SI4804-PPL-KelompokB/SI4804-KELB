@@ -187,6 +187,14 @@ class PengirimanApiTest extends TestCase
         $this->actingAs($ctx['penyediaUser'])->get('/pengiriman')->assertOk()->assertSee('Surat Jalan');
         $this->actingAs($ctx['pemintaUser'])->get("/pengiriman/{$pengirimanId}")->assertOk()->assertSee($noSuratJalan);
 
+        // Status surat jalan tidak boleh mundur atau langsung menjadi diterima melalui PBI-15.
+        $this->actingAs($ctx['penyediaUser'])
+            ->putJson("/api/pengiriman/{$pengirimanId}", ['status' => 'disiapkan'])
+            ->assertUnprocessable();
+        $this->actingAs($ctx['penyediaUser'])
+            ->putJson("/api/pengiriman/{$pengirimanId}", ['status' => 'diterima'])
+            ->assertUnprocessable();
+
         // Update instruksi oleh penyedia (Update), peminta ditolak (403)
         $this->actingAs($ctx['pemintaUser'])->putJson("/api/pengiriman/{$pengirimanId}", [
             'instruksi' => 'Ubah oleh peminta',

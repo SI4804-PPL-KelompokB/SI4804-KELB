@@ -241,6 +241,17 @@ class RekomendasiDistribusiTest extends TestCase
             'aktivitas' => 'SETUJUI_REKOMENDASI_DISTRIBUSI',
             'id_referensi' => $rekomendasiId,
         ]);
+        $this->assertDatabaseHas('persetujuan', [
+            'rekomendasi_id' => $rekomendasiId,
+            'user_id' => $data['penyediaFaskesUser']->id,
+            'status' => 'disetujui',
+        ]);
+
+        // PBI-13 membaca keputusan supplier yang dicatat dari alur rekomendasi.
+        $this->actingAs($data['penyediaFaskesUser'])
+            ->getJson('/api/persetujuan')
+            ->assertOk()
+            ->assertJsonPath('data.0.rekomendasi_id', $rekomendasiId);
 
         // 5. Admin dapat menghapus rekomendasi
         $this->actingAs($data['admin'])

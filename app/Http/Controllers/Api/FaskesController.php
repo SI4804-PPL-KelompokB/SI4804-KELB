@@ -144,6 +144,13 @@ class FaskesController extends Controller
             ], 422);
         }
 
+        if ($faskes->isReferenced()) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => "Fasilitas Kesehatan \"{$faskes->nama_faskes}\" tidak dapat dihapus karena masih memiliki riwayat permintaan, penawaran, kendaraan, atau rekomendasi distribusi.",
+            ], 422);
+        }
+
         $namaFaskes = $faskes->nama_faskes;
         $jenis = $faskes->jenis;
         $faskesId = $faskes->id;

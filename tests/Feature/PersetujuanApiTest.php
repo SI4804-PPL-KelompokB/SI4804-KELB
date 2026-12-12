@@ -228,6 +228,18 @@ class PersetujuanApiTest extends TestCase
             ->deleteJson("/api/persetujuan/{$persetujuan->id}")
             ->assertUnprocessable();
 
+        $this->actingAs($data['penyediaUser'])
+            ->putJson("/api/persetujuan/{$persetujuan->id}", ['status' => 'ditolak'])
+            ->assertUnprocessable();
+
+        // Dinkes menerbitkan rekomendasi, tetapi tidak boleh mengatasnamakan penyedia.
+        $this->actingAs($data['dinkes'])
+            ->postJson('/api/persetujuan', [
+                'rekomendasi_id' => $data['rekomendasi']->id,
+                'status' => 'disetujui',
+            ])
+            ->assertForbidden();
+
         $this->assertDatabaseHas('persetujuan', ['id' => $persetujuan->id]);
     }
 
