@@ -8,6 +8,7 @@
         ? $categories->firstWhere('id', (int) request('category_id'))
         : null;
     $withCompositionCount = $drugs->filter(fn ($item) => filled($item->composition))->count();
+    $hasActiveFilter = request()->filled('q') || request()->filled('category_id');
 @endphp
 
 <div class="space-y-6">
@@ -61,5 +62,78 @@
             <p class="text-xs text-slate-500 mt-1">Obat dengan rincian komposisi</p>
         </div>
     </div>
+
+    <!-- Search & Filter Card -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <form method="GET" action="{{ route('drugs.index') }}" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div class="md:col-span-5">
+                <label for="q" class="block text-xs font-semibold text-slate-700 mb-1.5">Cari Nama Obat</label>
+                <input
+                    id="q"
+                    type="text"
+                    name="q"
+                    value="{{ request('q') }}"
+                    placeholder="Contoh: Epinephrine, Diazepam, Ringer Laktat..."
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                >
+            </div>
+
+            <div class="md:col-span-4">
+                <label for="category_id" class="block text-xs font-semibold text-slate-700 mb-1.5">Filter Kategori Obat</label>
+                <select
+                    id="category_id"
+                    name="category_id"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 bg-white focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                >
+                    <option value="">Semua Kategori Obat</option>
+                    @foreach ($categories as $cat)
+                        <option value="{{ $cat->id }}" @selected((string) request('category_id') === (string) $cat->id)>
+                            {{ $cat->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="md:col-span-3 flex items-center gap-2">
+                <button
+                    type="submit"
+                    class="flex-1 inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer"
+                >
+                    Terapkan Filter
+                </button>
+                @if ($hasActiveFilter)
+                    <a
+                        href="{{ route('drugs.index') }}"
+                        class="inline-flex items-center justify-center px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition"
+                    >
+                        Reset
+                    </a>
+                @endif
+            </div>
+        </form>
+    </div>
+
+    @if ($drugs->isEmpty())
+        <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center shadow-sm">
+            <p class="text-sm font-semibold text-slate-800">
+                {{ $hasActiveFilter ? 'Tidak ada obat yang cocok dengan filter pencarian.' : 'Belum ada data obat terdaftar.' }}
+            </p>
+            <p class="text-xs text-slate-500 mt-1">
+                {{ $hasActiveFilter ? 'Coba ubah kata kunci atau reset filter kategori.' : 'Tambahkan data obat baru untuk mulai mengelola katalog obat darurat.' }}
+            </p>
+            <div class="mt-4 flex items-center justify-center gap-2">
+                @if ($hasActiveFilter)
+                    <a href="{{ route('drugs.index') }}"
+                       class="inline-flex items-center px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                        Reset Filter
+                    </a>
+                @endif
+                <a href="{{ route('drugs.create', $selectedCategory ? ['category_id' => $selectedCategory->id] : []) }}"
+                   class="inline-flex items-center px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition">
+                    + Tambah Obat
+                </a>
+            </div>
+        </div>
+    @endif
 </div>
 @endsection
