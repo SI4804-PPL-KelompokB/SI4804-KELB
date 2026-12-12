@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -60,6 +60,13 @@
                         </span>
                     </a>
                 </div>
+
+                @if (\)
+                    <a href="{{ route('drugs.index') }}"
+                       class="hidden sm:inline-flex items-center gap-1.5 ml-3 px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ request()->routeIs('drugs.*') ? 'bg-teal-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+                        <span>Data Obat</span>
+                    </a>
+                @endif
 
                 <!-- Facility Badge / Title -->
                 @if (auth()->user()->faskes)
@@ -145,9 +152,10 @@
     <!-- Footer -->
     <footer class="bg-white border-t border-slate-200 mt-auto py-4 text-center text-xs text-slate-500">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span>© 2026 MedStock.id • Pelaporan Cepat & Distribusi Obat Darurat</span>
+            <span>Â© 2026 MedStock.id â€¢ Pelaporan Cepat & Distribusi Obat Darurat</span>
             <span class="text-slate-400">Dinas Kesehatan Kota Bandung</span>
         </div>
     </footer>
 </body>
 </html>
+
