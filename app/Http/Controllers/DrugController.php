@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace App\Http\Controllers;
 
@@ -24,56 +24,59 @@ class DrugController extends Controller
     }
 
     public function create(Request $request)
-{
-    $category = DrugCategory::find($request->category_id);
+    {
+        $categories = DrugCategory::orderBy('name')->get();
+        $selectedCategoryId = $request->filled('category_id')
+            ? (int) $request->category_id
+            : $categories->first()?->id;
 
-    if (! $category) {
-        return redirect()->route('categories.index')
-            ->with('error', 'Pilih kategori dulu lewat tombol Cek obat.');
+        return view('drugs.form', [
+            'drug'       => new Drug(['category_id' => $selectedCategoryId]),
+            'categories' => $categories,
+            'category'   => $categories->firstWhere('id', $selectedCategoryId),
+        ]);
     }
 
-    return view('drugs.form', [
-        'drug'     => new Drug(['category_id' => $category->id]),
-        'category' => $category,
-    ]);
-}
+    public function store(Request $request)
+    {
+        $data = $this->validated($request);
+        Drug::create($data);
 
-public function store(Request $request)
-{
-    Drug::create($this->validated($request));
+        return redirect()->route('drugs.index', ['category_id' => $data['category_id']])
+            ->with('success', 'Obat berhasil ditambahkan.');
+    }
 
-    return redirect()->route('drugs.index', ['category_id' => $request->category_id])
-        ->with('success', 'Obat berhasil ditambahkan.');
-}
+    public function edit(Drug $drug)
+    {
+        $categories = DrugCategory::orderBy('name')->get();
 
-public function edit(Drug $drug)
-{
-    return view('drugs.form', [
-        'drug'     => $drug,
-        'category' => $drug->category,
-    ]);
-}
+        return view('drugs.form', [
+            'drug'       => $drug,
+            'categories' => $categories,
+            'category'   => $drug->category,
+        ]);
+    }
 
-public function update(Request $request, Drug $drug)
-{
-    $drug->update($this->validated($request, $drug));
+    public function update(Request $request, Drug $drug)
+    {
+        $drug->update($this->validated($request, $drug));
 
-    return redirect()->route('drugs.index', ['category_id' => $drug->category_id])
-        ->with('success', 'Obat berhasil diubah.');
-}
+        return redirect()->route('drugs.index', ['category_id' => $drug->category_id])
+            ->with('success', 'Obat berhasil diubah.');
+    }
 
     public function destroy(Drug $drug)
-{
-    if ($this->sudahDipakai($drug)) {
-        return back()->with('error', 'Obat sudah dipakai di data stok, permintaan, atau penawaran, tidak bisa dihapus.');
+    {
+        if ($this->sudahDipakai($drug)) {
+            return back()->with('error', 'Obat sudah dipakai di data stok, permintaan, atau penawaran, tidak bisa dihapus.');
+        }
+
+        $categoryId = $drug->category_id;
+        $drug->delete();
+
+        return redirect()->route('drugs.index', ['category_id' => $categoryId])
+            ->with('success', 'Obat berhasil dihapus.');
     }
-
-    $categoryId = $drug->category_id;
-    $drug->delete();
-
-    return redirect()->route('drugs.index', ['category_id' => $categoryId])
-        ->with('success', 'Obat berhasil dihapus.');
-}
 
     private function validated(Request $request, ?Drug $drug = null): array
     {
