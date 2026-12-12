@@ -134,6 +134,65 @@
                 </a>
             </div>
         </div>
+    @else
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <th class="py-3.5 px-5 w-14">No</th>
+                            <th class="py-3.5 px-5">Nama Obat</th>
+                            <th class="py-3.5 px-5">Kategori</th>
+                            <th class="py-3.5 px-5">Komposisi</th>
+                            <th class="py-3.5 px-5 text-right w-40">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-sm">
+                        @foreach ($drugs as $index => $drug)
+                            <tr class="hover:bg-slate-50/70 transition">
+                                <td class="py-3.5 px-5 text-xs font-medium text-slate-400">
+                                    {{ $index + 1 }}
+                                </td>
+                                <td class="py-3.5 px-5 font-semibold text-slate-900">
+                                    {{ $drug->name }}
+                                </td>
+                                <td class="py-3.5 px-5">
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-teal-50 text-teal-700 border border-teal-200">
+                                        {{ $drug->category?->name ?? '-' }}
+                                    </span>
+                                </td>
+                                <td class="py-3.5 px-5 text-xs text-slate-600 max-w-md">
+                                    @if (filled($drug->composition))
+                                        <span>{{ $drug->composition }}</span>
+                                    @else
+                                        <span class="text-slate-400 italic">Belum dicatat</span>
+                                    @endif
+                                </td>
+                                <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center justify-end gap-2">
+                                        <a href="{{ route('drugs.edit', $drug) }}"
+                                           class="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                                            Ubah
+                                        </a>
+                                        <form method="POST"
+                                              action="{{ route('drugs.destroy', $drug) }}"
+                                              class="inline"
+                                              onsubmit="return confirm('Hapus data obat {{ addslashes($drug->name) }}?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit"
+                                                    class="inline-flex items-center px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold transition cursor-pointer">
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
     @endif
 </div>
 @endsection
