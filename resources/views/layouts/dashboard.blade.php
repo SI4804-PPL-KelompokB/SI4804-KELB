@@ -61,7 +61,7 @@
                     </a>
                 </div>
 
-                @if (\)
+                @if ($isAdmin)
                     <a href="{{ route('drugs.index') }}"
                        class="hidden sm:inline-flex items-center gap-1.5 ml-3 px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ request()->routeIs('drugs.*') ? 'bg-teal-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
                         <span>Data Obat</span>
