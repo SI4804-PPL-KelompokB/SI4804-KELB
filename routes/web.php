@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DrugCategoryController;
+use App\Http\Controllers\DrugController;
 use App\Http\Controllers\FaskesController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\KendaraanController;
@@ -75,6 +76,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::resource('categories', DrugCategoryController::class)->except('show');
         Route::resource('obat', ObatController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::resource('drugs', DrugController::class)->except('show');
     });
 
     /*
