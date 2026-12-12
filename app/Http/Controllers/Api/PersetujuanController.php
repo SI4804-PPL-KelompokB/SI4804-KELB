@@ -25,6 +25,7 @@ class PersetujuanController extends Controller
         'rekomendasi.permintaan.items',
         'rekomendasi.penyediaFaskes.wilayah',
         'rekomendasi.penawaranItem.obat',
+        'rekomendasi.penawaranItem.stok',
         'user:id,name,role',
         'pengiriman:id,persetujuan_id,kurir_id,no_surat_jalan,status,tgl_kirim',
     ];

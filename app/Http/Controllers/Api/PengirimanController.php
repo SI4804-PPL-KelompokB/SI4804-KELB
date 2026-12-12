@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\Stok;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePengirimanRequest;
 use App\Http\Requests\UpdatePengirimanRequest;
@@ -27,6 +28,7 @@ class PengirimanController extends Controller
         'persetujuan.rekomendasi.permintaan.items',
         'persetujuan.rekomendasi.penyediaFaskes.wilayah',
         'persetujuan.rekomendasi.penawaranItem.obat',
+        'persetujuan.rekomendasi.penawaranItem.stok',
         'kurir:id,faskes_id,nama_kurir,jenis_kendaraan,plat_nomor,nomor_telepon,status',
         'user:id,name,jabatan,role',
     ];
@@ -160,6 +162,10 @@ class PengirimanController extends Controller
         $status = $validated['status'] ?? Pengiriman::STATUS_DIKIRIM;
 
         $pengiriman = DB::transaction(function () use ($persetujuan, $kurir, $user, $validated, $tglKirim, $estimasiTiba, $status, $rekomendasi) {
+            if (in_array($status, [Pengiriman::STATUS_DIKIRIM, Pengiriman::STATUS_DALAM_PERJALANAN], true)) {
+                $this->adjustSourceStock($rekomendasi, -1);
+            }
+
             $pengiriman = Pengiriman::create([
                 'persetujuan_id' => $persetujuan->id,
                 'kurir_id' => $kurir->id,
@@ -320,6 +326,13 @@ class PengirimanController extends Controller
         }
 
         DB::transaction(function () use ($pengiriman, $validated, $tglKirim, $estimasiTiba) {
+            $newStatus = $validated['status'] ?? $pengiriman->status;
+            if (
+                ! in_array($pengiriman->status, [Pengiriman::STATUS_DIKIRIM, Pengiriman::STATUS_DALAM_PERJALANAN], true)
+                && in_array($newStatus, [Pengiriman::STATUS_DIKIRIM, Pengiriman::STATUS_DALAM_PERJALANAN], true)
+            ) {
+                $this->adjustSourceStock($pengiriman->persetujuan?->rekomendasi, -1);
+            }
             $payload = [];
             if (array_key_exists('instruksi', $validated)) {
                 $payload['instruksi'] = $validated['instruksi'];
@@ -416,6 +429,9 @@ class PengirimanController extends Controller
                 $permintaan->update($permintaanUpdate);
             }
 
+            if (in_array($pengiriman->status, [Pengiriman::STATUS_DIKIRIM, Pengiriman::STATUS_DALAM_PERJALANAN], true)) {
+                $this->adjustSourceStock($pengiriman->persetujuan?->rekomendasi, 1);
+            }
             $pengiriman->delete();
         });
 
@@ -484,6 +500,7 @@ class PengirimanController extends Controller
         }
 
         DB::transaction(function () use ($pengiriman, $permintaan) {
+            $this->adjustDestinationStock($pengiriman->persetujuan?->rekomendasi);
             $pengiriman->update(['status' => Pengiriman::STATUS_DITERIMA]);
 
             if ($permintaan) {
@@ -507,6 +524,82 @@ class PengirimanController extends Controller
             'message' => "Penerimaan obat untuk Surat Jalan {$pengiriman->no_surat_jalan} berhasil dikonfirmasi.",
             'data' => $pengiriman,
         ]);
+    }
+
+    /**
+     * Kurangi/tambahkan stok sumber berdasarkan jumlah item permintaan yang
+     * cocok dengan obat pada item penawaran. Dipanggil di dalam DB transaction.
+     */
+    private function adjustSourceStock(?\App\Models\Rekomendasi $rekomendasi, int $direction): void
+    {
+        $item = $rekomendasi?->penawaranItem;
+        $stock = $item?->stok;
+        if (! $item || ! $stock) {
+            abort(422, 'Item penawaran belum terhubung dengan batch stok. Perbarui penawaran sebelum menerbitkan surat jalan.');
+        }
+
+        $requested = $rekomendasi->permintaan?->items?->first(function ($requestItem) use ($item) {
+            return mb_strtolower(trim($requestItem->nama_obat)) === mb_strtolower(trim($item->obat?->nama_obat ?? ''));
+        });
+        $qty = (int) ($requested?->qty ?? 0);
+        if ($qty <= 0 || $qty > $item->jumlah) {
+            abort(422, 'Jumlah permintaan tidak valid atau melebihi jumlah item penawaran.');
+        }
+
+        $locked = Stok::whereKey($stock->id)->lockForUpdate()->first();
+        if (! $locked) {
+            abort(422, 'Batch stok penyedia tidak ditemukan.');
+        }
+
+        if ($direction < 0) {
+            if ($locked->jumlah < $qty) {
+                abort(422, 'Stok fisik penyedia tidak mencukupi untuk pengiriman.');
+            }
+            $locked->jumlah -= $qty;
+        } else {
+            $locked->jumlah += $qty;
+        }
+        $locked->save();
+    }
+
+    /**
+     * Tambahkan stok ke faskes tujuan saat penerimaan dikonfirmasi.
+     */
+    private function adjustDestinationStock(?\App\Models\Rekomendasi $rekomendasi): void
+    {
+        $item = $rekomendasi?->penawaranItem;
+        $source = $item?->stok;
+        $destinationId = $rekomendasi?->permintaan?->faskes_id;
+        if (! $item || ! $source || ! $destinationId) {
+            abort(422, 'Data batch obat atau fasilitas penerima belum lengkap.');
+        }
+
+        $requested = $rekomendasi->permintaan?->items?->first(function ($requestItem) use ($item) {
+            return mb_strtolower(trim($requestItem->nama_obat)) === mb_strtolower(trim($item->obat?->nama_obat ?? ''));
+        });
+        $qty = (int) ($requested?->qty ?? 0);
+        if ($qty <= 0 || $qty > $item->jumlah) {
+            abort(422, 'Jumlah obat yang diterima tidak valid.');
+        }
+
+        $destination = Stok::where('faskes_id', $destinationId)
+            ->where('obat_id', $source->obat_id)
+            ->where('no_batch', $source->no_batch)
+            ->lockForUpdate()
+            ->first();
+
+        if ($destination) {
+            $destination->jumlah += $qty;
+            $destination->save();
+        } else {
+            Stok::create([
+                'faskes_id' => $destinationId,
+                'obat_id' => $source->obat_id,
+                'jumlah' => $qty,
+                'tgl_kadaluwarsa' => $source->tgl_kadaluwarsa,
+                'no_batch' => $source->no_batch,
+            ]);
+        }
     }
 
     private function authorizeSupplierMutation(User $user, Pengiriman $pengiriman): ?JsonResponse
