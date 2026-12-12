@@ -59,7 +59,8 @@ class DrugController extends Controller
 
     public function update(Request $request, Drug $drug)
     {
-        $drug->update($this->validated($request, $drug));
+        $data = $this->validated($request, $drug);
+        $drug->update($data);
 
         return redirect()->route('drugs.index', ['category_id' => $drug->category_id])
             ->with('success', 'Obat berhasil diubah.');
@@ -84,13 +85,33 @@ class DrugController extends Controller
             'category_id' => 'required|exists:drug_categories,id',
             'name'        => 'required|string|max:150|unique:drugs,name' . ($drug ? ',' . $drug->id : ''),
             'composition' => 'nullable|string|max:1000',
+        ], [
+            'category_id.required' => 'Kategori obat wajib dipilih.',
+            'category_id.exists'   => 'Kategori obat yang dipilih tidak valid.',
+            'name.required'        => 'Nama obat wajib diisi.',
+            'name.max'             => 'Nama obat maksimal 150 karakter.',
+            'name.unique'          => 'Nama obat sudah terdaftar.',
+            'composition.max'      => 'Komposisi maksimal 1000 karakter.',
         ]);
     }
 
     private function sudahDipakai(Drug $drug): bool
     {
-        foreach (['stocks', 'request_items', 'offer_items'] as $tabel) {
-            if (Schema::hasTable($tabel) && DB::table($tabel)->where('drug_id', $drug->id)->exists()) {
+        $checks = [
+            ['table' => 'stocks', 'column' => 'drug_id'],
+            ['table' => 'permintaan_items', 'column' => 'drug_id'],
+            ['table' => 'penawaran', 'column' => 'drug_id'],
+        ];
+
+        foreach ($checks as $check) {
+            $table = $check['table'];
+            $column = $check['column'];
+
+            if (
+                Schema::hasTable($table)
+                && Schema::hasColumn($table, $column)
+                && DB::table($table)->where($column, $drug->id)->exists()
+            ) {
                 return true;
             }
         }
