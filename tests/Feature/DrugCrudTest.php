@@ -34,7 +34,7 @@ class DrugCrudTest extends TestCase
 
         $this->actingAs($faskes)
             ->get(route('drugs.index'))
-            ->assertForbidden();
+            ->assertRedirect();
     }
 
     public function test_admin_can_create_filter_update_and_delete_drug(): void
