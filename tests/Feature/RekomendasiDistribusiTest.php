@@ -8,6 +8,7 @@ use App\Models\LogAktivitas;
 use App\Models\Obat;
 use App\Models\Penawaran;
 use App\Models\PenawaranItem;
+use App\Models\Stok;
 use App\Models\Permintaan;
 use App\Models\PermintaanItem;
 use App\Models\Rekomendasi;
@@ -118,13 +119,30 @@ class RekomendasiDistribusiTest extends TestCase
             'jumlah' => 40,
             'tgl_kadaluwarsa' => Carbon::today()->addDays(20),
         ]);
+        $stokFefoDekat = Stok::create([
+            'faskes_id' => $data['faskesSatuWilayah']->id,
+            'obat_id' => $data['obat']->id,
+            'jumlah' => 40,
+            'tgl_kadaluwarsa' => Carbon::today()->addDays(20),
+            'no_batch' => 'AMX-UTARA-001',
+        ]);
+        $itemFefoDekat->update(['stok_id' => $stokFefoDekat->id]);
+
         // Item valid FEFO jauh (200 hari lagi), stok cukup
-        PenawaranItem::create([
+        $itemFefoJauh = PenawaranItem::create([
             'penawaran_id' => $penawaranSatuWilayah->id,
             'obat_id' => $data['obat']->id,
             'jumlah' => 40,
             'tgl_kadaluwarsa' => Carbon::today()->addDays(200),
         ]);
+        $stokFefoJauh = Stok::create([
+            'faskes_id' => $data['faskesSatuWilayah']->id,
+            'obat_id' => $data['obat']->id,
+            'jumlah' => 40,
+            'tgl_kadaluwarsa' => Carbon::today()->addDays(200),
+            'no_batch' => 'AMX-UTARA-002',
+        ]);
+        $itemFefoJauh->update(['stok_id' => $stokFefoJauh->id]);
         // Item expired (harus diabaikan)
         PenawaranItem::create([
             'penawaran_id' => $penawaranSatuWilayah->id,
@@ -133,12 +151,20 @@ class RekomendasiDistribusiTest extends TestCase
             'tgl_kadaluwarsa' => Carbon::today()->subDay(),
         ]);
         // Item stok kurang dari qty diminta (harus diabaikan)
-        PenawaranItem::create([
+        $itemStokKurang = PenawaranItem::create([
             'penawaran_id' => $penawaranSatuWilayah->id,
             'obat_id' => $data['obat']->id,
             'jumlah' => 5,
             'tgl_kadaluwarsa' => Carbon::today()->addDays(15),
         ]);
+        $stokKurang = Stok::create([
+            'faskes_id' => $data['faskesSatuWilayah']->id,
+            'obat_id' => $data['obat']->id,
+            'jumlah' => 5,
+            'tgl_kadaluwarsa' => Carbon::today()->addDays(15),
+            'no_batch' => 'AMX-UTARA-003',
+        ]);
+        $itemStokKurang->update(['stok_id' => $stokKurang->id]);
 
         $penawaranBedaWilayah = Penawaran::create([
             'faskes_id' => $data['faskesBedaWilayah']->id,
@@ -152,6 +178,14 @@ class RekomendasiDistribusiTest extends TestCase
             'jumlah' => 40,
             'tgl_kadaluwarsa' => Carbon::today()->addDays(20),
         ]);
+        $stokBedaWilayah = Stok::create([
+            'faskes_id' => $data['faskesBedaWilayah']->id,
+            'obat_id' => $data['obat']->id,
+            'jumlah' => 40,
+            'tgl_kadaluwarsa' => Carbon::today()->addDays(20),
+            'no_batch' => 'AMX-SELATAN-001',
+        ]);
+        $itemBedaWilayah->update(['stok_id' => $stokBedaWilayah->id]);
 
         $response = $this->actingAs($data['dinkes'])
             ->getJson("/api/permintaan/{$permintaan->id}/rekomendasi");
@@ -196,6 +230,14 @@ class RekomendasiDistribusiTest extends TestCase
             'jumlah' => 30,
             'tgl_kadaluwarsa' => Carbon::today()->addDays(25),
         ]);
+        $stokRekomendasi = Stok::create([
+            'faskes_id' => $data['faskesSatuWilayah']->id,
+            'obat_id' => $data['obat']->id,
+            'jumlah' => 30,
+            'tgl_kadaluwarsa' => Carbon::today()->addDays(25),
+            'no_batch' => 'AMX-REKOM-001',
+        ]);
+        $penawaranItem->update(['stok_id' => $stokRekomendasi->id]);
 
         // 1. Tolak jika peminta dan penyedia sama
         $this->actingAs($data['dinkes'])
