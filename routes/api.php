@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ArsipLaporanController;
 use App\Http\Controllers\Api\FaskesController;
 use App\Http\Controllers\Api\InboxController;
 use App\Http\Controllers\Api\KurirController;
@@ -259,4 +260,16 @@ Route::middleware('auth')->group(function () {
         Route::put('/stok/{id}', [StokController::class, 'update']);
         Route::delete('/stok/{id}', [StokController::class, 'destroy']);
     });
+});
+
+/*
+|--------------------------------------------------------------------------
+| PBI-19: Manajemen Arsip Laporan Dinkes (Briantara Pradhipta)
+|--------------------------------------------------------------------------
+| Sesuai F20: hanya dinkes dan admin yang dapat mengelola arsip laporan.
+*/
+Route::middleware(['auth', 'role:admin,dinkes'])->group(function () {
+    Route::get('/arsip', [ArsipLaporanController::class, 'index']);
+    Route::post('/arsip', [ArsipLaporanController::class, 'store']);
+    Route::get('/arsip/{id}', [ArsipLaporanController::class, 'show']);
 });
