@@ -14,7 +14,7 @@ class StorePenawaranRequest extends FormRequest
 
         return $user !== null
             && $user->is_active
-            && $user->hasRole('faskes')
+            && $user->hasRole(['faskes', 'penyedia'])
             && $user->faskes_id !== null;
     }
 

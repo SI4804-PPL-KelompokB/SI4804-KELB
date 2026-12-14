@@ -34,7 +34,7 @@ class PenawaranController extends Controller
 
         $query = Penawaran::with(self::API_RELATIONS)->withCount('items')->latest();
 
-        if ($user->hasRole('faskes')) {
+        if ($user->hasRole(['faskes', 'penyedia'])) {
             $query->where('faskes_id', $user->faskes_id);
         }
 
@@ -93,7 +93,7 @@ class PenawaranController extends Controller
 
         $query = Penawaran::with(self::API_RELATIONS);
 
-        if ($user->hasRole('faskes')) {
+        if ($user->hasRole(['faskes', 'penyedia'])) {
             $query->where('faskes_id', $user->faskes_id);
         }
 
@@ -216,7 +216,7 @@ class PenawaranController extends Controller
             ], 403);
         }
 
-        if ($user->hasRole('faskes') && $user->faskes_id === null) {
+        if ($user->hasRole(['faskes', 'penyedia']) && $user->faskes_id === null) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Akun Anda belum terhubung dengan fasilitas kesehatan.',

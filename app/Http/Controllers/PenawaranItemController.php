@@ -18,13 +18,13 @@ class PenawaranItemController extends Controller
         abort_unless($user && $user->is_active, 403, 'Akun Anda tidak aktif.');
 
         $query = Penawaran::query();
-        if ($user->hasRole('faskes')) {
+        if ($user->hasRole(['faskes', 'penyedia'])) {
             $query->where('faskes_id', $user->faskes_id);
         }
 
         $penawaran = $query->with('faskes')->findOrFail($penawaranId);
 
-        $canManage = $user->hasRole('faskes')
+        $canManage = $user->hasRole(['faskes', 'penyedia'])
             && $user->faskes_id !== null
             && $penawaran->isEditable();
 

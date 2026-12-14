@@ -111,7 +111,8 @@ class RekomendasiController extends Controller
         }
 
         $kandidat = $this->rekomendasiService->cariKandidatUntukPermintaan($permintaan);
-        $rekomendasiTersimpan = Rekomendasi::with(['penyediaFaskes.wilayah', 'penawaranItem.obat', 'dinkesUser:id,name,role'])
+        $rekomendasiTersimpan = Rekomendasi::with(['penyediaFaskes.wilayah', 'penawaranItem.obat',
+            'penawaranItem.stok', 'dinkesUser:id,name,role'])
             ->where('permintaan_id', $permintaan->id)
             ->latest()
             ->get();
@@ -143,6 +144,7 @@ class RekomendasiController extends Controller
             'permintaan.items',
             'penyediaFaskes.wilayah',
             'penawaranItem.obat',
+            'penawaranItem.stok',
             'dinkesUser:id,name,role',
             'latestPersetujuan.pengiriman:id,persetujuan_id,no_surat_jalan,status',
         ]);
@@ -308,6 +310,7 @@ class RekomendasiController extends Controller
             'permintaan.items',
             'penyediaFaskes.wilayah',
             'penawaranItem.obat',
+            'penawaranItem.stok',
             'dinkesUser:id,name,role',
         ]);
 
@@ -342,6 +345,7 @@ class RekomendasiController extends Controller
             'permintaan.items',
             'penyediaFaskes.wilayah',
             'penawaranItem.obat',
+            'penawaranItem.stok',
             'dinkesUser:id,name,role',
             'latestPersetujuan.pengiriman:id,persetujuan_id,no_surat_jalan,status',
         ]);
@@ -433,6 +437,7 @@ class RekomendasiController extends Controller
             'permintaan.items',
             'penyediaFaskes.wilayah',
             'penawaranItem.obat',
+            'penawaranItem.stok',
             'dinkesUser:id,name,role',
         ]);
 
@@ -547,6 +552,7 @@ class RekomendasiController extends Controller
             'permintaan.urgensi',
             'penyediaFaskes.wilayah',
             'penawaranItem.obat',
+            'penawaranItem.stok',
             'dinkesUser:id,name,role',
         ]);
 

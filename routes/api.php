@@ -88,12 +88,12 @@ Route::middleware('auth')->group(function () {
     // =========================================================================
     // PBI-09: Pencatatan Dokumen Penawaran Surplus
     // =========================================================================
-    Route::middleware('role:faskes,dinkes,admin')->group(function () {
+    Route::middleware('role:faskes,penyedia,dinkes,admin')->group(function () {
         Route::get('/penawaran', [PenawaranController::class, 'index']);
         Route::get('/penawaran/{id}', [PenawaranController::class, 'show']);
     });
 
-    Route::middleware('role:faskes')->group(function () {
+    Route::middleware('role:faskes,penyedia')->group(function () {
         Route::post('/penawaran', [PenawaranController::class, 'store']);
         Route::put('/penawaran/{id}', [PenawaranController::class, 'update']);
         Route::delete('/penawaran/{id}', [PenawaranController::class, 'destroy']);
@@ -102,11 +102,11 @@ Route::middleware('auth')->group(function () {
     // =========================================================================
     // PBI-10: Pengelolaan Detail Item Obat Surplus
     // =========================================================================
-    Route::middleware('role:faskes,dinkes,admin')->group(function () {
+    Route::middleware('role:faskes,penyedia,dinkes,admin')->group(function () {
         Route::get('/penawaran/{id}/items', [PenawaranItemController::class, 'index']);
     });
 
-    Route::middleware('role:faskes')->group(function () {
+    Route::middleware('role:faskes,penyedia')->group(function () {
         Route::post('/penawaran/{id}/items', [PenawaranItemController::class, 'store']);
         Route::put('/penawaran/items/{item_id}', [PenawaranItemController::class, 'update']);
         Route::delete('/penawaran/items/{item_id}', [PenawaranItemController::class, 'destroy']);

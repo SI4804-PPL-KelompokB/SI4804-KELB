@@ -17,6 +17,7 @@ class PenawaranItem extends Model
     protected $fillable = [
         'penawaran_id',
         'obat_id',
+        'stok_id',
         'jumlah',
         'tgl_kadaluwarsa',
     ];
@@ -39,6 +40,11 @@ class PenawaranItem extends Model
     public function obat(): BelongsTo
     {
         return $this->belongsTo(Obat::class, 'obat_id');
+    }
+
+    public function stok(): BelongsTo
+    {
+        return $this->belongsTo(Stok::class, 'stok_id');
     }
 
     public function rekomendasi(): HasMany

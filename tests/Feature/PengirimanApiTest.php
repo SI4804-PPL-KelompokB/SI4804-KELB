@@ -9,6 +9,7 @@ use App\Models\Obat;
 use App\Models\Penawaran;
 use App\Models\PenawaranItem;
 use App\Models\Pengiriman;
+use App\Models\Stok;
 use App\Models\Permintaan;
 use App\Models\PermintaanItem;
 use App\Models\Persetujuan;
@@ -122,9 +123,18 @@ class PengirimanApiTest extends TestCase
             'judul' => 'Surplus RSUD',
             'status' => Penawaran::STATUS_TERSEDIA,
         ]);
+        $stokPenyedia = Stok::create([
+            'faskes_id' => $ctx['faskesPenyedia']->id,
+            'obat_id' => $ctx['obat']->id,
+            'jumlah' => 100,
+            'tgl_kadaluwarsa' => Carbon::today()->addDays(45),
+            'no_batch' => 'EPI-TEST-001',
+        ]);
+
         $penawaranItem = PenawaranItem::create([
             'penawaran_id' => $penawaran->id,
             'obat_id' => $ctx['obat']->id,
+            'stok_id' => $stokPenyedia->id,
             'jumlah' => 100,
             'tgl_kadaluwarsa' => Carbon::today()->addDays(45),
         ]);
@@ -178,6 +188,7 @@ class PengirimanApiTest extends TestCase
         $permintaan = Permintaan::find($permintaanId);
         $this->assertEquals($pengirimanId, $permintaan->pengiriman_id);
         $this->assertEquals(Permintaan::STATUS_DIKIRIM, $permintaan->status);
+        $this->assertEquals(50, $stokPenyedia->fresh()->jumlah);
 
         // Faskes peminta & dinkes dapat melihat surat jalan (Read)
         $this->actingAs($ctx['pemintaUser'])->getJson("/api/pengiriman/{$pengirimanId}")->assertOk();
@@ -210,6 +221,7 @@ class PengirimanApiTest extends TestCase
         $permintaan->refresh();
         $this->assertNull($permintaan->pengiriman_id);
         $this->assertEquals(Permintaan::STATUS_DISETUJUI, $permintaan->status);
+        $this->assertEquals(100, $stokPenyedia->fresh()->jumlah);
     }
 
     #[Test]

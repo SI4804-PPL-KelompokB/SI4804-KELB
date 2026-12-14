@@ -172,7 +172,7 @@ Route::middleware('auth')->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::get('/penawaran', [PenawaranController::class, 'index'])
-        ->middleware('role:faskes,dinkes,admin')
+        ->middleware('role:faskes,penyedia,dinkes,admin')
         ->name('penawaran.index');
 
     /*
@@ -181,7 +181,7 @@ Route::middleware('auth')->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::get('/penawaran/{penawaran_id}/items', [PenawaranItemController::class, 'index'])
-        ->middleware('role:faskes,dinkes,admin')
+        ->middleware('role:faskes,penyedia,dinkes,admin')
         ->name('penawaran.items.index');
 
     /*

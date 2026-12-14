@@ -15,7 +15,7 @@ class PenawaranController extends Controller
 
         abort_unless($user && $user->is_active, 403, 'Akun Anda tidak aktif.');
 
-        $canManage = $user->hasRole('faskes') && $user->faskes_id !== null;
+        $canManage = $user->hasRole(['faskes', 'penyedia']) && $user->faskes_id !== null;
 
         return view('penawaran.index', [
             'canManage' => $canManage,

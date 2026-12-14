@@ -15,6 +15,7 @@ class StorePenawaranItemRequest extends FormRequest
     {
         return [
             'obat_id'         => ['required', 'integer', 'exists:obat,id'],
+            'stok_id'         => ['nullable', 'integer', 'exists:stok,id'],
             'jumlah'          => ['required', 'integer', 'min:1'],
             'tgl_kadaluwarsa' => ['required', 'date', 'after_or_equal:today'],
         ];
