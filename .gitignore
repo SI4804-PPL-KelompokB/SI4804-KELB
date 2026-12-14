@@ -2,7 +2,10 @@
 .DS_Store
 .env
 .env.backup
+.env.dusk*
 .env.production
+/tests/Browser/screenshots/*
+/tests/Browser/console/*
 .phpactor.json
 .phpunit.result.cache
 /.fleet
