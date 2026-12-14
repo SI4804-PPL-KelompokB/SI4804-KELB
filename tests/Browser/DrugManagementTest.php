@@ -2,8 +2,8 @@
 
 namespace Tests\Browser;
 
-use App\Models\Drug;
 use App\Models\DrugCategory;
+use App\Models\Obat;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
@@ -24,45 +24,48 @@ class DrugManagementTest extends DuskTestCase
         $catAntibiotik = DrugCategory::create(['name' => 'Antibiotik']);
 
         $this->browse(function (Browser $browser) use ($admin, $catAnalgesik, $catAntibiotik) {
-            // 1. Admin visits Data Obat and creates a new drug
+            // 1. Admin visits Master Data Obat and creates a new drug via modal
             $browser->loginAs($admin)
-                ->visit('/admin/drugs')
-                ->assertSee('Manajemen Data Obat')
-                ->clickLink('+ Tambah Obat')
-                ->assertPathIs('/admin/drugs/create')
-                ->select('#category_id', (string) $catAnalgesik->id)
-                ->type('#name', 'Paracetamol 500mg')
-                ->type('#composition', 'Paracetamol 500 mg per tablet')
-                ->press('Simpan Obat')
-                ->assertPathIs('/admin/drugs')
-                ->assertSee('Paracetamol 500mg');
+                ->visit('/admin/obat')
+                ->waitForText('Master Data Obat')
+                ->press('+ Tambah Obat')
+                ->whenAvailable('#modal-tambah', function (Browser $modal) use ($catAnalgesik) {
+                    $modal->type('nama_obat', 'Paracetamol 500mg')
+                        ->select('kategori_id', (string) $catAnalgesik->id)
+                        ->clear('satuan')
+                        ->type('satuan', 'Box')
+                        ->type('komposisi', 'Paracetamol 500 mg per tablet')
+                        ->press('Simpan');
+                })
+                ->waitForLocation('/admin/obat')
+                ->waitForText('Paracetamol 500mg');
 
-            // 2. Filter by category (Antibiotik should hide Paracetamol, Analgesik should show it)
-            $browser->select('#category_id', (string) $catAntibiotik->id)
-                ->press('Filter')
-                ->assertSee('Tidak ada obat yang cocok dengan filter pencarian.')
+            // 2. Filter by category (Antibiotik should hide Paracetamol, Reset brings it back)
+            $browser->select('kategori_id', (string) $catAntibiotik->id)
+                ->waitForText('Belum ada data master obat')
                 ->clickLink('Reset')
-                ->assertSee('Paracetamol 500mg');
+                ->waitForText('Paracetamol 500mg');
 
-            // 3. Edit the created drug
-            $drug = Drug::where('name', 'Paracetamol 500mg')->firstOrFail();
-            $browser->visit("/admin/drugs/{$drug->id}/edit")
-                ->assertSee('Ubah Data Obat')
-                ->clear('#name')
-                ->type('#name', 'Paracetamol Forte 650mg')
-                ->press('Simpan Perubahan')
-                ->assertPathIs('/admin/drugs')
-                ->assertSee('Paracetamol Forte 650mg');
+            // 3. Edit the created drug via edit modal
+            $obat = Obat::where('nama_obat', 'Paracetamol 500mg')->firstOrFail();
+            $browser->click("button[data-id=\"{$obat->id}\"]")
+                ->whenAvailable('#modal-edit', function (Browser $modal) {
+                    $modal->clear('nama_obat')
+                        ->type('nama_obat', 'Paracetamol Forte 650mg')
+                        ->press('Simpan Perubahan');
+                })
+                ->waitForLocation('/admin/obat')
+                ->waitForText('Paracetamol Forte 650mg');
 
             // 4. Delete the drug and confirm browser dialog
             $browser->press('Hapus')
                 ->acceptDialog()
-                ->pause(500)
-                ->assertDontSee('Paracetamol Forte 650mg');
+                ->waitForText('berhasil dihapus')
+                ->waitForText('Belum ada data master obat');
         });
     }
 
-    public function test_non_admin_is_redirected_from_drugs_page(): void
+    public function test_non_admin_is_redirected_from_obat_page(): void
     {
         $faskesUser = User::factory()->create([
             'role' => 'faskes',
@@ -71,8 +74,8 @@ class DrugManagementTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($faskesUser) {
             $browser->loginAs($faskesUser)
-                ->visit('/admin/drugs')
-                ->assertPathIsNot('/admin/drugs');
+                ->visit('/admin/obat')
+                ->assertPathIsNot('/admin/obat');
         });
     }
 }
