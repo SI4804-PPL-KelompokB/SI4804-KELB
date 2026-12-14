@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\Stok;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePengirimanRequest;
 use App\Http\Requests\UpdatePengirimanRequest;
@@ -27,6 +28,7 @@ class PengirimanController extends Controller
         'persetujuan.rekomendasi.permintaan.items',
         'persetujuan.rekomendasi.penyediaFaskes.wilayah',
         'persetujuan.rekomendasi.penawaranItem.obat',
+        'persetujuan.rekomendasi.penawaranItem.stok',
         'kurir:id,faskes_id,nama_kurir,jenis_kendaraan,plat_nomor,nomor_telepon,status',
         'user:id,name,jabatan,role',
     ];
@@ -149,9 +151,21 @@ class PengirimanController extends Controller
         $estimasiTiba = ! empty($validated['estimasi_tiba'])
             ? Carbon::parse($validated['estimasi_tiba'])
             : null;
+
+        if ($estimasiTiba && $estimasiTiba->lt($tglKirim)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Estimasi tiba harus sama atau setelah waktu berangkat.',
+            ], 422);
+        }
+
         $status = $validated['status'] ?? Pengiriman::STATUS_DIKIRIM;
 
         $pengiriman = DB::transaction(function () use ($persetujuan, $kurir, $user, $validated, $tglKirim, $estimasiTiba, $status, $rekomendasi) {
+            if (in_array($status, [Pengiriman::STATUS_DIKIRIM, Pengiriman::STATUS_DALAM_PERJALANAN], true)) {
+                $this->adjustSourceStock($rekomendasi, -1);
+            }
+
             $pengiriman = Pengiriman::create([
                 'persetujuan_id' => $persetujuan->id,
                 'kurir_id' => $kurir->id,
@@ -265,6 +279,22 @@ class PengirimanController extends Controller
             ], 422);
         }
 
+        if (! empty($validated['status'])) {
+            $statusRank = [
+                Pengiriman::STATUS_DISIAPKAN => 0,
+                Pengiriman::STATUS_DIKIRIM => 1,
+                Pengiriman::STATUS_DALAM_PERJALANAN => 2,
+                Pengiriman::STATUS_DITERIMA => 3,
+            ];
+
+            if (($statusRank[$validated['status']] ?? -1) < ($statusRank[$pengiriman->status] ?? -1)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Status pengiriman tidak boleh mundur ke tahap sebelumnya.',
+                ], 422);
+            }
+        }
+
         if (! empty($validated['kurir_id']) && (int) $validated['kurir_id'] !== $pengiriman->kurir_id) {
             $newKurir = Kendaraan::find($validated['kurir_id']);
             if (! $newKurir || $newKurir->faskes_id !== $user->faskes_id) {
@@ -296,6 +326,13 @@ class PengirimanController extends Controller
         }
 
         DB::transaction(function () use ($pengiriman, $validated, $tglKirim, $estimasiTiba) {
+            $newStatus = $validated['status'] ?? $pengiriman->status;
+            if (
+                ! in_array($pengiriman->status, [Pengiriman::STATUS_DIKIRIM, Pengiriman::STATUS_DALAM_PERJALANAN], true)
+                && in_array($newStatus, [Pengiriman::STATUS_DIKIRIM, Pengiriman::STATUS_DALAM_PERJALANAN], true)
+            ) {
+                $this->adjustSourceStock($pengiriman->persetujuan?->rekomendasi, -1);
+            }
             $payload = [];
             if (array_key_exists('instruksi', $validated)) {
                 $payload['instruksi'] = $validated['instruksi'];
@@ -392,6 +429,9 @@ class PengirimanController extends Controller
                 $permintaan->update($permintaanUpdate);
             }
 
+            if (in_array($pengiriman->status, [Pengiriman::STATUS_DIKIRIM, Pengiriman::STATUS_DALAM_PERJALANAN], true)) {
+                $this->adjustSourceStock($pengiriman->persetujuan?->rekomendasi, 1);
+            }
             $pengiriman->delete();
         });
 
@@ -411,11 +451,162 @@ class PengirimanController extends Controller
         ]);
     }
 
+    /**
+     * PATCH /api/pengiriman/{id}/terima
+     * Konfirmasi penerimaan obat darurat oleh faskes peminta (atau Dinkes/Admin).
+     */
+    public function confirmReceipt(Request $request, int $id): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if ($guardError = $this->guardActiveAccount($user)) {
+            return $guardError;
+        }
+
+        $pengiriman = Pengiriman::with(['persetujuan.rekomendasi.permintaan.faskes'])->find($id);
+
+        if (! $pengiriman) {
+            return response()->json([
+                'status' => 'error',
+                'message' => "Surat jalan pengiriman dengan ID {$id} tidak ditemukan.",
+            ], 404);
+        }
+
+        $permintaan = $pengiriman->persetujuan?->rekomendasi?->permintaan;
+
+        if ($user->hasRole(['faskes', 'penyedia'])) {
+            $isPeminta = $permintaan && $permintaan->faskes_id === $user->faskes_id;
+            if (! $isPeminta) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Akses ditolak: hanya fasilitas kesehatan peminta tujuan yang dapat mengonfirmasi penerimaan obat.',
+                ], 403);
+            }
+        }
+
+        if ($pengiriman->status === Pengiriman::STATUS_DITERIMA) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Pengiriman ini sudah berstatus diterima sebelumnya.',
+            ], 422);
+        }
+
+        if (! in_array($pengiriman->status, [Pengiriman::STATUS_DIKIRIM, Pengiriman::STATUS_DALAM_PERJALANAN], true)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Penerimaan hanya dapat dikonfirmasi setelah pengiriman berstatus dikirim atau dalam perjalanan.',
+            ], 422);
+        }
+
+        DB::transaction(function () use ($pengiriman, $permintaan) {
+            $this->adjustDestinationStock($pengiriman->persetujuan?->rekomendasi);
+            $pengiriman->update(['status' => Pengiriman::STATUS_DITERIMA]);
+
+            if ($permintaan) {
+                $permintaan->update(['status' => Permintaan::STATUS_DITERIMA]);
+            }
+        });
+
+        $pengiriman->load(self::API_RELATIONS);
+
+        LogAktivitas::record(
+            'TERIMA_PENGIRIMAN_OBAT',
+            "Mengonfirmasi penerimaan obat untuk Surat Jalan {$pengiriman->no_surat_jalan} (Permintaan #" . ($permintaan?->id ?? '-') . ').',
+            'pengiriman',
+            $pengiriman->id,
+            $user->id,
+            $user->faskes_id
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Penerimaan obat untuk Surat Jalan {$pengiriman->no_surat_jalan} berhasil dikonfirmasi.",
+            'data' => $pengiriman,
+        ]);
+    }
+
+    /**
+     * Kurangi/tambahkan stok sumber berdasarkan jumlah item permintaan yang
+     * cocok dengan obat pada item penawaran. Dipanggil di dalam DB transaction.
+     */
+    private function adjustSourceStock(?\App\Models\Rekomendasi $rekomendasi, int $direction): void
+    {
+        $item = $rekomendasi?->penawaranItem;
+        $stock = $item?->stok;
+        if (! $item || ! $stock) {
+            abort(422, 'Item penawaran belum terhubung dengan batch stok. Perbarui penawaran sebelum menerbitkan surat jalan.');
+        }
+
+        $requested = $rekomendasi->permintaan?->items?->first(function ($requestItem) use ($item) {
+            return mb_strtolower(trim($requestItem->nama_obat)) === mb_strtolower(trim($item->obat?->nama_obat ?? ''));
+        });
+        $qty = (int) ($requested?->qty ?? 0);
+        if ($qty <= 0 || $qty > $item->jumlah) {
+            abort(422, 'Jumlah permintaan tidak valid atau melebihi jumlah item penawaran.');
+        }
+
+        $locked = Stok::whereKey($stock->id)->lockForUpdate()->first();
+        if (! $locked) {
+            abort(422, 'Batch stok penyedia tidak ditemukan.');
+        }
+
+        if ($direction < 0) {
+            if ($locked->jumlah < $qty) {
+                abort(422, 'Stok fisik penyedia tidak mencukupi untuk pengiriman.');
+            }
+            $locked->jumlah -= $qty;
+        } else {
+            $locked->jumlah += $qty;
+        }
+        $locked->save();
+    }
+
+    /**
+     * Tambahkan stok ke faskes tujuan saat penerimaan dikonfirmasi.
+     */
+    private function adjustDestinationStock(?\App\Models\Rekomendasi $rekomendasi): void
+    {
+        $item = $rekomendasi?->penawaranItem;
+        $source = $item?->stok;
+        $destinationId = $rekomendasi?->permintaan?->faskes_id;
+        if (! $item || ! $source || ! $destinationId) {
+            abort(422, 'Data batch obat atau fasilitas penerima belum lengkap.');
+        }
+
+        $requested = $rekomendasi->permintaan?->items?->first(function ($requestItem) use ($item) {
+            return mb_strtolower(trim($requestItem->nama_obat)) === mb_strtolower(trim($item->obat?->nama_obat ?? ''));
+        });
+        $qty = (int) ($requested?->qty ?? 0);
+        if ($qty <= 0 || $qty > $item->jumlah) {
+            abort(422, 'Jumlah obat yang diterima tidak valid.');
+        }
+
+        $destination = Stok::where('faskes_id', $destinationId)
+            ->where('obat_id', $source->obat_id)
+            ->where('no_batch', $source->no_batch)
+            ->lockForUpdate()
+            ->first();
+
+        if ($destination) {
+            $destination->jumlah += $qty;
+            $destination->save();
+        } else {
+            Stok::create([
+                'faskes_id' => $destinationId,
+                'obat_id' => $source->obat_id,
+                'jumlah' => $qty,
+                'tgl_kadaluwarsa' => $source->tgl_kadaluwarsa,
+                'no_batch' => $source->no_batch,
+            ]);
+        }
+    }
+
     private function authorizeSupplierMutation(User $user, Pengiriman $pengiriman): ?JsonResponse
     {
         $rekomendasi = $pengiriman->persetujuan?->rekomendasi;
 
-        if ($rekomendasi && $rekomendasi->penyedia_faskes_id === $user->faskes_id) {
+        if ($user->hasRole(['penyedia', 'faskes']) && $rekomendasi && $rekomendasi->penyedia_faskes_id === $user->faskes_id) {
             return null;
         }
 

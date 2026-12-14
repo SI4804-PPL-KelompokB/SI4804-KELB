@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\ArsipLaporanController;
 use App\Http\Controllers\Api\FaskesController;
 use App\Http\Controllers\Api\InboxController;
 use App\Http\Controllers\Api\KurirController;
+use App\Http\Controllers\Api\PegawaiController;
 use App\Http\Controllers\Api\PenawaranController;
 use App\Http\Controllers\Api\PenawaranItemController;
 use App\Http\Controllers\Api\PengirimanController;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| API Routes â€” MedStock.id
+| API Routes — MedStock.id
 |--------------------------------------------------------------------------
 | Seluruh endpoint di bawah menggunakan session-based authentication (guard web)
 | yang telah diaktifkan pada group 'api' di bootstrap/app.php.
@@ -54,6 +55,19 @@ Route::middleware('auth')->group(function () {
     });
 
     // =========================================================================
+    // PBI-03: Pengelolaan Data Pegawai / PIC Faskes
+    // =========================================================================
+    Route::get('/pegawai', [PegawaiController::class, 'index']);
+    Route::get('/pegawai/{id}', [PegawaiController::class, 'show'])->whereNumber('id');
+
+    Route::middleware('role:admin,dinkes')->group(function () {
+        Route::post('/pegawai', [PegawaiController::class, 'store']);
+        Route::put('/pegawai/{id}', [PegawaiController::class, 'update'])->whereNumber('id');
+        Route::delete('/pegawai/{id}', [PegawaiController::class, 'destroy'])->whereNumber('id');
+        Route::patch('/pegawai/{id}/toggle-status', [PegawaiController::class, 'toggleStatus'])->whereNumber('id');
+    });
+
+    // =========================================================================
     // PBI-07 & PBI-08: Permintaan Darurat Faskes & Detail Item Obat
     // =========================================================================
     Route::middleware('role:faskes,dinkes,admin')->group(function () {
@@ -69,20 +83,18 @@ Route::middleware('auth')->group(function () {
 
         Route::post('/permintaan/{id}/items', [PermintaanItemController::class, 'store']);
         Route::put('/permintaan/items/{item_id}', [PermintaanItemController::class, 'update']);
-        Route::post('/permintaan/{id}/items', [PermintaanItemController::class, 'store']);
-        Route::put('/permintaan/items/{item_id}', [PermintaanItemController::class, 'update']);
         Route::delete('/permintaan/items/{item_id}', [PermintaanItemController::class, 'destroy']);
     });
 
     // =========================================================================
     // PBI-09: Pencatatan Dokumen Penawaran Surplus
     // =========================================================================
-    Route::middleware('role:faskes,dinkes,admin')->group(function () {
+    Route::middleware('role:faskes,penyedia,dinkes,admin')->group(function () {
         Route::get('/penawaran', [PenawaranController::class, 'index']);
         Route::get('/penawaran/{id}', [PenawaranController::class, 'show']);
     });
 
-    Route::middleware('role:faskes')->group(function () {
+    Route::middleware('role:faskes,penyedia')->group(function () {
         Route::post('/penawaran', [PenawaranController::class, 'store']);
         Route::put('/penawaran/{id}', [PenawaranController::class, 'update']);
         Route::delete('/penawaran/{id}', [PenawaranController::class, 'destroy']);
@@ -91,11 +103,11 @@ Route::middleware('auth')->group(function () {
     // =========================================================================
     // PBI-10: Pengelolaan Detail Item Obat Surplus
     // =========================================================================
-    Route::middleware('role:faskes,dinkes,admin')->group(function () {
+    Route::middleware('role:faskes,penyedia,dinkes,admin')->group(function () {
         Route::get('/penawaran/{id}/items', [PenawaranItemController::class, 'index']);
     });
 
-    Route::middleware('role:faskes')->group(function () {
+    Route::middleware('role:faskes,penyedia')->group(function () {
         Route::post('/penawaran/{id}/items', [PenawaranItemController::class, 'store']);
         Route::put('/penawaran/items/{item_id}', [PenawaranItemController::class, 'update']);
         Route::delete('/penawaran/items/{item_id}', [PenawaranItemController::class, 'destroy']);
@@ -164,8 +176,11 @@ Route::middleware('auth')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
         Route::get('/persetujuan', [PersetujuanController::class, 'index']);
-        Route::post('/persetujuan', [PersetujuanController::class, 'store']);
         Route::get('/persetujuan/{id}', [PersetujuanController::class, 'show']);
+    });
+
+    Route::middleware('role:faskes,penyedia')->group(function () {
+        Route::post('/persetujuan', [PersetujuanController::class, 'store']);
         Route::put('/persetujuan/{id}', [PersetujuanController::class, 'update']);
         Route::delete('/persetujuan/{id}', [PersetujuanController::class, 'destroy']);
     });
@@ -198,6 +213,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
         Route::get('/pengiriman', [PengirimanController::class, 'index']);
         Route::get('/pengiriman/{id}', [PengirimanController::class, 'show']);
+        Route::patch('/pengiriman/{id}/terima', [PengirimanController::class, 'confirmReceipt']);
     });
 
     Route::middleware('role:penyedia,faskes')->group(function () {

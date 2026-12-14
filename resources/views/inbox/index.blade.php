@@ -15,8 +15,6 @@
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
                     </svg>
-                    <span>PBI-21</span>
-                    <span class="text-slate-300">•</span>
                     <span class="text-slate-500 normal-case font-medium">Manajemen Pesan Internal (Inbox Faskes & Dinkes)</span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -75,8 +73,8 @@
             </div>
         </a>
 
-        <a href="{{ route('inbox.index', ['folder' => 'sent']) }}" class="bg-white rounded-xl p-5 border {{ $folder === 'sent' ? 'border-sky-500 ring-2 ring-sky-500/10' : 'border-slate-200/80 hover:border-slate-300' }} shadow-xs flex items-center gap-4 transition">
-            <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+        <a href="{{ route('inbox.index', ['folder' => 'sent']) }}" class="bg-white rounded-xl p-5 border {{ $folder === 'sent' ? 'border-teal-500 ring-2 ring-teal-500/10' : 'border-slate-200/80 hover:border-slate-300' }} shadow-xs flex items-center gap-4 transition">
+            <div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
                 </svg>
@@ -111,7 +109,7 @@
 
                 <a
                     href="{{ route('inbox.index', ['folder' => 'sent']) }}"
-                    class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition {{ $folder === 'sent' ? 'bg-sky-50 text-sky-700' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}"
+                    class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition {{ $folder === 'sent' ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}"
                 >
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>

@@ -14,6 +14,7 @@ class UpdatePenawaranItemRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'stok_id'         => ['sometimes', 'nullable', 'integer', 'exists:stok,id'],
             'jumlah'          => ['required', 'integer', 'min:1'],
             'tgl_kadaluwarsa' => ['required', 'date', 'after_or_equal:today'],
         ];

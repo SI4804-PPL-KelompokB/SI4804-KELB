@@ -61,9 +61,58 @@
                 transform: rotate(180deg);
             }
         }
+
+        /* Mode cetak khusus dokumen Surat Jalan: sembunyikan seluruh navigasi aplikasi. */
+        @media print {
+            body.print-surat-jalan-page {
+                display: block !important;
+                min-height: 0 !important;
+                background: #fff !important;
+                color: #111827 !important;
+            }
+            body.print-surat-jalan-page #sidebar-backdrop,
+            body.print-surat-jalan-page #app-sidebar,
+            body.print-surat-jalan-page header,
+            body.print-surat-jalan-page footer,
+            body.print-surat-jalan-page .print\:hidden {
+                display: none !important;
+            }
+            body.print-surat-jalan-page > div,
+            body.print-surat-jalan-page #main-content {
+                display: block !important;
+                width: 100% !important;
+                max-width: none !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+                box-shadow: none !important;
+                background: #fff !important;
+            }
+            body.print-surat-jalan-page .surat-jalan-print {
+                width: 100% !important;
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                gap: 12px !important;
+            }
+            body.print-surat-jalan-page .surat-jalan-print .print-card {
+                break-inside: avoid;
+                page-break-inside: avoid;
+                box-shadow: none !important;
+            }
+            body.print-surat-jalan-page a {
+                color: inherit !important;
+                text-decoration: none !important;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 12mm;
+            }
+        }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex">
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex {{ request()->routeIs('pengiriman.show') ? 'print-surat-jalan-page' : '' }}">
 @php
     $authUser = auth()->user();
     $userRole = strtolower($authUser->role ?? '');
@@ -102,6 +151,15 @@
         ],
     ];
 
+    if ($userRole === 'admin') {
+        $navItems[] = [
+            'label' => 'Data Obat',
+            'route' => 'drugs.index',
+            'active' => request()->routeIs('drugs.*'),
+            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />',
+        ];
+    }
+
     if (in_array($userRole, ['admin', 'dinkes'], true)) {
         // PBI-02: menu Profil Faskes tepat di bawah Manajemen Wilayah (indeks 1)
         array_splice($navItems, 2, 0, [[
@@ -116,6 +174,16 @@
             'active' => request()->routeIs('urgensi.*'),
             'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />',
         ];
+    }
+
+    if (in_array($userRole, ['admin', 'dinkes', 'faskes'], true)) {
+        $pegawaiInsertIdx = in_array($userRole, ['admin', 'dinkes'], true) ? 3 : 2;
+        array_splice($navItems, $pegawaiInsertIdx, 0, [[
+            'label' => 'Pegawai / PIC Faskes',
+            'route' => 'pegawai.index',
+            'active' => request()->routeIs('pegawai.*'),
+            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />',
+        ]]);
     }
 
     if ($userRole === 'admin') {
@@ -138,6 +206,15 @@
             'label'  => 'Penawaran Surplus',
             'route'  => 'penawaran.index',
             'active' => request()->routeIs('penawaran.index'),
+            'icon'   => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />',
+        ];
+    }
+
+    if ($userRole === 'penyedia') {
+        $navItems[] = [
+            'label'  => 'Penawaran Surplus',
+            'route'  => 'penawaran.index',
+            'active' => request()->routeIs('penawaran.*'),
             'icon'   => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />',
         ];
     }

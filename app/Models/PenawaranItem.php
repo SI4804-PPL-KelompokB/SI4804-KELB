@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PenawaranItem extends Model
 {
@@ -16,6 +17,7 @@ class PenawaranItem extends Model
     protected $fillable = [
         'penawaran_id',
         'obat_id',
+        'stok_id',
         'jumlah',
         'tgl_kadaluwarsa',
     ];
@@ -40,13 +42,23 @@ class PenawaranItem extends Model
         return $this->belongsTo(Obat::class, 'obat_id');
     }
 
+    public function stok(): BelongsTo
+    {
+        return $this->belongsTo(Stok::class, 'stok_id');
+    }
+
+    public function rekomendasi(): HasMany
+    {
+        return $this->hasMany(Rekomendasi::class, 'penawaran_item_id');
+    }
+
     public function getIsExpiredAttribute(): bool
     {
         if (! $this->tgl_kadaluwarsa) {
             return false;
         }
 
-        return Carbon::parse($this->tgl_kadaluwarsa)->isPast();
+        return Carbon::parse($this->tgl_kadaluwarsa)->endOfDay()->isPast();
     }
 
     public function getSisaHariKadaluwarsaAttribute(): int

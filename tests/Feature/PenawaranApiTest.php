@@ -27,6 +27,8 @@ class PenawaranApiTest extends TestCase
 
     private User $penyediaUser;
 
+    private User $penyediaLinkedUser;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -76,17 +78,23 @@ class PenawaranApiTest extends TestCase
             'faskes_id' => null,
             'is_active' => true,
         ]);
+
+        $this->penyediaLinkedUser = User::factory()->create([
+            'role' => 'penyedia',
+            'faskes_id' => $this->faskesB->id,
+            'is_active' => true,
+        ]);
     }
 
     #[Test]
-    public function unauthenticated_and_penyedia_users_cannot_access_penawaran_endpoints(): void
+    public function unauthenticated_users_and_unlinked_providers_cannot_manage_penawaran(): void
     {
         $this->getJson('/api/penawaran')->assertUnauthorized();
         $this->postJson('/api/penawaran', ['catatan' => 'Surplus'])->assertUnauthorized();
 
         $this->actingAs($this->penyediaUser)->getJson('/api/penawaran')->assertForbidden();
         $this->actingAs($this->penyediaUser)->postJson('/api/penawaran', ['catatan' => 'Surplus'])->assertForbidden();
-        $this->actingAs($this->penyediaUser)->get('/penawaran')->assertRedirect();
+        $this->actingAs($this->penyediaUser)->get('/penawaran')->assertForbidden();
     }
 
     #[Test]
@@ -159,6 +167,42 @@ class PenawaranApiTest extends TestCase
     }
 
     #[Test]
+    public function linked_provider_can_manage_surplus_offers_only_for_its_own_facility(): void
+    {
+        $response = $this->actingAs($this->penyediaLinkedUser)
+            ->postJson('/api/penawaran', [
+                'judul' => 'Surplus Gudang Farmasi',
+                'catatan' => 'Stok tersedia untuk distribusi darurat',
+            ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.faskes_id', $this->faskesB->id)
+            ->assertJsonPath('data.user_id', $this->penyediaLinkedUser->id);
+
+        $penawaranId = $response->json('data.id');
+
+        $this->actingAs($this->penyediaLinkedUser)
+            ->get('/penawaran')
+            ->assertOk()
+            ->assertSee('Buat Form Penawaran');
+
+        $this->actingAs($this->penyediaLinkedUser)
+            ->getJson('/api/penawaran')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+
+        $this->actingAs($this->penyediaLinkedUser)
+            ->putJson("/api/penawaran/{$penawaranId}", ['catatan' => 'Catatan penyedia diperbarui'])
+            ->assertOk()
+            ->assertJsonPath('data.catatan', 'Catatan penyedia diperbarui');
+
+        $this->actingAs($this->faskesUserA)
+            ->getJson('/api/penawaran')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
+    #[Test]
     public function cross_facility_isolation_and_locked_status_are_enforced(): void
     {
         $offer = Penawaran::create([
@@ -206,6 +250,11 @@ class PenawaranApiTest extends TestCase
             ->get('/penawaran')
             ->assertOk()
             ->assertSee('Penawaran Surplus');
+
+        $this->actingAs($this->penyediaLinkedUser)
+            ->get('/penawaran')
+            ->assertOk()
+            ->assertSee('Buat Form Penawaran');
 
         $this->actingAs($this->dinkesUser)
             ->get('/penawaran')

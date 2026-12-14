@@ -185,10 +185,10 @@
                             type="email"
                             id="email"
                             name="email"
-                            value="{{ old('email', 'ayu.nuraini@puskesmas.go.id') }}"
+                            value="{{ old('email') }}"
                             required
                             autocomplete="email"
-                            placeholder="ayu.nuraini@puskesmas.go.id"
+                            placeholder="nama@instansi.go.id"
                             class="w-full px-3.5 py-2.5 pr-10 text-xs sm:text-sm rounded-xl border {{ $errors->has('email') ? 'border-red-400 bg-red-50/30' : 'border-slate-200 focus:border-teal-500' }} focus:outline-none focus:ring-2 focus:ring-teal-500/20 text-slate-800 transition"
                         >
                         <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
@@ -217,7 +217,6 @@
                             type="password"
                             id="password"
                             name="password"
-                            value="password123"
                             required
                             autocomplete="current-password"
                             placeholder="••••••••••••"
@@ -319,7 +318,8 @@
                 <span>Data kredensial Anda terlindungi oleh enkripsi bersertifikat</span>
             </div>
 
-            <!-- Kartu Akses Demo Cepat (Mempermudah Dosen / Penguji / Evaluator) -->
+            <!-- Pintasan akun uji coba: hanya tampil di lingkungan lokal (APP_ENV=local) -->
+            @if (app()->environment('local'))
             <div class="mt-6 p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
                 <div class="flex items-center justify-between mb-2">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -333,7 +333,7 @@
                         onclick="setDemoCredentials('ayu.nuraini@puskesmas.go.id', 'password123', 'faskes')"
                         class="text-left px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-teal-500 hover:bg-teal-50/50 text-slate-700 text-[11px] transition"
                     >
-                        <span class="font-bold text-teal-700 block">1. Faskes (Mockup)</span>
+                        <span class="font-bold text-teal-700 block">1. Faskes</span>
                         <span class="text-[10px] text-slate-500">Ayu Nuraini</span>
                     </button>
                     <button
@@ -349,7 +349,7 @@
                         onclick="setDemoCredentials('penyedia@farmasikota.id', 'password123', 'penyedia')"
                         class="text-left px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-teal-500 hover:bg-teal-50/50 text-slate-700 text-[11px] transition"
                     >
-                        <span class="font-bold text-sky-700 block">3. Penyedia</span>
+                        <span class="font-bold text-teal-700 block">3. Penyedia</span>
                         <span class="text-[10px] text-slate-500">Budi Santoso</span>
                     </button>
                     <button
@@ -362,6 +362,7 @@
                     </button>
                 </div>
             </div>
+            @endif
 
             <!-- Fasilitas Belum Terdaftar Box (Mockup 4.5) -->
             <div class="mt-5 text-center p-3 rounded-xl bg-slate-50/60 border border-slate-100 text-xs text-slate-500">

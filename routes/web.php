@@ -3,9 +3,12 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DrugCategoryController;
+use App\Http\Controllers\DrugController;
 use App\Http\Controllers\FaskesController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\KendaraanController;
+use App\Http\Controllers\ObatController;
+use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PenawaranController;
 use App\Http\Controllers\PenawaranItemController;
 use App\Http\Controllers\PengirimanController;
@@ -72,6 +75,8 @@ Route::middleware('auth')->group(function () {
     */
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::resource('categories', DrugCategoryController::class)->except('show');
+        Route::resource('obat', ObatController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::resource('drugs', DrugController::class)->except('show');
     });
 
     /*
@@ -92,8 +97,8 @@ Route::middleware('auth')->group(function () {
     |--------------------------------------------------------------------------
     | PBI-01: Manajemen Data Wilayah
     |--------------------------------------------------------------------------
-    | READ  â†’ semua role yang terautentikasi
-    | WRITE â†’ hanya admin dan dinkes
+    | READ  → semua role yang terautentikasi
+    | WRITE → hanya admin dan dinkes
     */
     Route::get('/wilayah', [WilayahController::class, 'index'])->name('wilayah.index');
 
@@ -123,6 +128,35 @@ Route::middleware('auth')->group(function () {
 
     /*
     |--------------------------------------------------------------------------
+    | PBI-03: Pengelolaan Data Pegawai / PIC Faskes
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:admin,dinkes,faskes')->group(function () {
+        Route::get('/pegawai', [PegawaiController::class, 'index'])->name('pegawai.index');
+        Route::get('/pegawai/export/csv', [PegawaiController::class, 'exportCsv'])->name('pegawai.export');
+        Route::get('/pegawai/{pegawai}', [PegawaiController::class, 'show'])
+            ->whereNumber('pegawai')
+            ->name('pegawai.show');
+    });
+
+    Route::middleware('role:admin,dinkes')->group(function () {
+        Route::post('/pegawai', [PegawaiController::class, 'store'])->name('pegawai.store');
+        Route::put('/pegawai/{pegawai}', [PegawaiController::class, 'update'])
+            ->whereNumber('pegawai')
+            ->name('pegawai.update');
+        Route::delete('/pegawai/{pegawai}', [PegawaiController::class, 'destroy'])
+            ->whereNumber('pegawai')
+            ->name('pegawai.destroy');
+        Route::patch('/pegawai/{pegawai}/toggle-status', [PegawaiController::class, 'toggleStatus'])
+            ->whereNumber('pegawai')
+            ->name('pegawai.toggle-status');
+        Route::patch('/pegawai/{pegawai}/reset-password', [PegawaiController::class, 'resetPassword'])
+            ->whereNumber('pegawai')
+            ->name('pegawai.reset-password');
+    });
+
+    /*
+    |--------------------------------------------------------------------------
     | PBI-07: Pencatatan Permintaan Darurat Faskes (Antarmuka Web)
     |--------------------------------------------------------------------------
     | Selaras dengan otorisasi API: faskes, dinkes, dan admin dapat mengakses
@@ -138,7 +172,7 @@ Route::middleware('auth')->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::get('/penawaran', [PenawaranController::class, 'index'])
-        ->middleware('role:faskes,dinkes,admin')
+        ->middleware('role:faskes,penyedia,dinkes,admin')
         ->name('penawaran.index');
 
     /*
@@ -147,7 +181,7 @@ Route::middleware('auth')->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::get('/penawaran/{penawaran_id}/items', [PenawaranItemController::class, 'index'])
-        ->middleware('role:faskes,dinkes,admin')
+        ->middleware('role:faskes,penyedia,dinkes,admin')
         ->name('penawaran.items.index');
 
     /*
@@ -182,7 +216,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/rekomendasi-distribusi', [RekomendasiController::class, 'index'])
         ->middleware('role:admin,dinkes,faskes')
         ->name('rekomendasi.index');
-    
     /*
     |--------------------------------------------------------------------------
     | PBI-16 Log Status Pengiriman (Tracking)

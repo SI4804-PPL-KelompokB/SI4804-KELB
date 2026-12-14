@@ -175,6 +175,7 @@ class PersetujuanApiTest extends TestCase
         // Read list & detail oleh penyedia, peminta, dan dinkes; faskes lain terisolasi (404)
         $this->actingAs($data['penyediaUser'])->getJson('/api/persetujuan')->assertOk()->assertJsonCount(1, 'data');
         $this->actingAs($data['pemintaUser'])->getJson('/api/persetujuan')->assertOk()->assertJsonCount(1, 'data');
+        $this->actingAs($data['dinkes'])->getJson('/api/persetujuan?search=Epinefrin')->assertOk()->assertJsonCount(1, 'data');
         $this->actingAs($data['dinkes'])->getJson("/api/persetujuan/{$persetujuanId}")->assertOk();
         $this->actingAs($data['faskesLainUser'])->getJson("/api/persetujuan/{$persetujuanId}")->assertNotFound();
 
@@ -227,6 +228,18 @@ class PersetujuanApiTest extends TestCase
         $this->actingAs($data['penyediaUser'])
             ->deleteJson("/api/persetujuan/{$persetujuan->id}")
             ->assertUnprocessable();
+
+        $this->actingAs($data['penyediaUser'])
+            ->putJson("/api/persetujuan/{$persetujuan->id}", ['status' => 'ditolak'])
+            ->assertUnprocessable();
+
+        // Dinkes menerbitkan rekomendasi, tetapi tidak boleh mengatasnamakan penyedia.
+        $this->actingAs($data['dinkes'])
+            ->postJson('/api/persetujuan', [
+                'rekomendasi_id' => $data['rekomendasi']->id,
+                'status' => 'disetujui',
+            ])
+            ->assertForbidden();
 
         $this->assertDatabaseHas('persetujuan', ['id' => $persetujuan->id]);
     }

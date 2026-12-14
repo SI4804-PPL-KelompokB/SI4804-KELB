@@ -7,17 +7,15 @@
 
     {{-- ===== PAGE HEADER ===== --}}
     <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-2xs relative overflow-hidden">
-        <div class="absolute inset-y-0 right-0 w-72 bg-gradient-to-l from-sky-50/90 to-transparent pointer-events-none"></div>
+        <div class="absolute inset-y-0 right-0 w-72 bg-gradient-to-l from-teal-50/90 to-transparent pointer-events-none"></div>
 
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative">
             <div>
-                <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-600 mb-1">
+                <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-600 mb-1">
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
-                    <span>PBI-15</span>
-                    <span class="text-slate-300">&bull;</span>
-                    <span class="text-slate-500 normal-case font-medium">Surat Jalan &amp; Pengiriman Obat Darurat (F16)</span>
+                    <span class="text-slate-500 normal-case font-medium">Surat Jalan &amp; Pengiriman Obat Darurat</span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                     Surat Jalan &amp; Pengiriman
@@ -36,13 +34,7 @@
                         <span>Kelola Kurir</span>
                     </a>
                 @endif
-                <button
-                    type="button"
-                    onclick="muatSemuaData()"
-                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer"
-                >
-                    <span>Muat Ulang</span>
-                </button>
+
             </div>
         </div>
     </div>
@@ -65,14 +57,14 @@
         </div>
 
         <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex items-center gap-4">
-            <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+            <div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
                 </svg>
             </div>
             <div>
                 <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Surat Jalan</p>
-                <p id="stat-total-surat" class="text-2xl font-extrabold text-sky-700">0</p>
+                <p id="stat-total-surat" class="text-2xl font-extrabold text-teal-700">0</p>
             </div>
         </div>
 
@@ -227,7 +219,7 @@
 
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold cursor-pointer">Batal</button>
-                <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer">Simpan Perubahan</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold cursor-pointer">Simpan Perubahan</button>
             </div>
         </form>
     </div>
@@ -374,7 +366,7 @@
 
                 const statusColors = {
                     disiapkan: 'bg-amber-50 text-amber-700 border-amber-200',
-                    dikirim: 'bg-sky-50 text-sky-700 border-sky-200',
+                    dikirim: 'bg-teal-50 text-teal-700 border-teal-200',
                     dalam_perjalanan: 'bg-indigo-50 text-indigo-700 border-indigo-200',
                     diterima: 'bg-emerald-50 text-emerald-700 border-emerald-200',
                 };
@@ -382,7 +374,7 @@
                 const statusLabel = (item.status || '-').replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase());
 
                 const editDeleteBtns = isOwner && item.status !== 'diterima'
-                    ? `<button type="button" onclick="openEditModal(${item.id})" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold cursor-pointer">Edit Instruksi</button>
+                    ? `<button type="button" onclick="openEditModal(${item.id})" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-semibold cursor-pointer">Edit Instruksi</button>
                        <button type="button" onclick="hapusPengiriman(${item.id})" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold cursor-pointer">Hapus</button>`
                     : '';
 

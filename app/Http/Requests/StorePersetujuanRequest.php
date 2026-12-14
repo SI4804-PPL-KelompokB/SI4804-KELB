@@ -16,10 +16,6 @@ class StorePersetujuanRequest extends FormRequest
             return false;
         }
 
-        if ($user->hasRole(['admin', 'dinkes'])) {
-            return true;
-        }
-
         return $user->hasRole(['penyedia', 'faskes']) && $user->faskes_id !== null;
     }
 

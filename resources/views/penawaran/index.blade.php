@@ -15,8 +15,6 @@
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                     </svg>
-                    <span>PBI-09</span>
-                    <span class="text-slate-300">&bull;</span>
                     <span class="text-slate-500 normal-case font-medium">Pencatatan Dokumen Penawaran Surplus</span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -75,7 +73,7 @@
         </div>
 
         <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex items-center gap-4">
-            <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+            <div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                 </svg>
@@ -104,13 +102,7 @@
                     </span>
                 @endif
 
-                <button
-                    type="button"
-                    onclick="loadPenawaranList()"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition cursor-pointer"
-                >
-                    <span>Muat Ulang</span>
-                </button>
+
             </div>
         </div>
 
@@ -368,14 +360,14 @@
                 actionCol = isEditable
                     ? `<td class="px-6 py-4">
                            <div class="flex items-center justify-center gap-2">
-                               <a href="/penawaran/${Number(item.id)}/items" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-semibold cursor-pointer">Detail Item</a>
+                               <a href="/penawaran/${Number(item.id)}/items" class="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-700 text-xs font-semibold cursor-pointer">Detail Item</a>
                                <button type="button" onclick="openEditModal(${Number(item.id)})" class="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-700 text-xs font-semibold cursor-pointer">Edit Catatan</button>
                                <button type="button" onclick="openDeleteModal(${Number(item.id)})" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-semibold cursor-pointer">Hapus</button>
                            </div>
                        </td>`
                     : `<td class="px-6 py-4 text-center">
                            <div class="flex items-center justify-center gap-2">
-                               <a href="/penawaran/${Number(item.id)}/items" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-semibold cursor-pointer">Detail Item</a>
+                               <a href="/penawaran/${Number(item.id)}/items" class="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-700 text-xs font-semibold cursor-pointer">Detail Item</a>
                                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 text-[11px] font-medium">Terkunci</span>
                            </div>
                        </td>`;

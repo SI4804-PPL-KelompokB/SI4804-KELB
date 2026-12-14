@@ -37,12 +37,17 @@ class RekomendasiDistribusiService
         $surplusItems = PenawaranItem::with([
             'penawaran.faskes.wilayah',
             'obat.kategori',
+            'stok',
         ])
+            ->whereNotNull('stok_id')
             ->where('jumlah', '>', 0)
             ->whereDate('tgl_kadaluwarsa', '>=', $today->toDateString())
             ->whereHas('penawaran', function ($query) use ($permintaan) {
                 $query->where('status', Penawaran::STATUS_TERSEDIA)
                     ->where('faskes_id', '!=', $permintaan->faskes_id);
+            })
+            ->whereDoesntHave('rekomendasi', function ($query) {
+                $query->where('status', '!=', Rekomendasi::STATUS_DITOLAK);
             })
             ->whereHas('obat', function ($query) use ($requestedNames) {
                 $query->whereIn(\Illuminate\Support\Facades\DB::raw('LOWER(TRIM(nama_obat))'), $requestedNames->all());
@@ -57,6 +62,30 @@ class RekomendasiDistribusiService
         $kandidatList = [];
 
         foreach ($surplusItems as $surplus) {
+            $stok = $surplus->stok;
+            $batchSudahDirekomendasikan = $stok && PenawaranItem::where('stok_id', $stok->id)
+                ->whereHas('rekomendasi', function ($query) {
+                    $query->where('status', '!=', Rekomendasi::STATUS_DITOLAK);
+                })->exists();
+
+            $totalDitawarkan = $stok ? PenawaranItem::query()
+                ->join('penawaran', 'penawaran.id', '=', 'penawaran_item.penawaran_id')
+                ->where('penawaran_item.stok_id', $stok->id)
+                ->where('penawaran.status', Penawaran::STATUS_TERSEDIA)
+                ->sum('penawaran_item.jumlah') : 0;
+
+            if (
+                ! $stok
+                || $totalDitawarkan > $stok->jumlah
+                || $batchSudahDirekomendasikan
+                || $stok->jumlah < $surplus->jumlah
+                || $stok->obat_id !== $surplus->obat_id
+                || $stok->tgl_kadaluwarsa?->toDateString() !== $surplus->tgl_kadaluwarsa?->toDateString()
+                || $stok->isExpired()
+            ) {
+                continue;
+            }
+
             $penyediaFaskes = $surplus->penawaran?->faskes;
             $obat = $surplus->obat;
 
@@ -103,7 +132,8 @@ class RekomendasiDistribusiService
                 'satuan' => $obat->satuan,
                 'kategori' => $obat->kategori?->name ?? '-',
                 'qty_diminta' => $matchedItem->qty,
-                'jumlah_tersedia' => $surplus->jumlah,
+                'jumlah_tersedia' => min($surplus->jumlah, $stok->jumlah),
+                'stok_id' => $stok->id,
                 'tgl_kadaluwarsa' => Carbon::parse($surplus->tgl_kadaluwarsa)->toDateString(),
                 'sisa_hari_kadaluwarsa' => $sisaHari,
                 'sudah_direkomendasikan' => in_array($penyediaFaskes->id, $existingRecommendedIds, true),

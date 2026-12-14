@@ -32,6 +32,21 @@ class RoleMiddleware
 
         $user = Auth::user();
 
+        if (! $user->is_active) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Akun Anda tidak aktif. Hubungi administrator sistem.',
+                ], 403);
+            }
+
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->with('error', 'Akun Anda sedang dinonaktifkan. Hubungi Administrator Dinkes.');
+        }
+
         if (empty($roles)) {
             return $next($request);
         }

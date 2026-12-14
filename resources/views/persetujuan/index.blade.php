@@ -15,9 +15,7 @@
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <span>PBI-13</span>
-                    <span class="text-slate-300">&bull;</span>
-                    <span class="text-slate-500 normal-case font-medium">Tanggapan &amp; Persetujuan Bantuan Penyedia (F14)</span>
+                    <span class="text-slate-500 normal-case font-medium">Tanggapan &amp; Persetujuan Bantuan Penyedia</span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                     Persetujuan Bantuan Obat
@@ -34,13 +32,7 @@
                 >
                     <span>Surat Jalan Pengiriman &rarr;</span>
                 </a>
-                <button
-                    type="button"
-                    onclick="muatSemuaData()"
-                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer"
-                >
-                    <span>Muat Ulang</span>
-                </button>
+
             </div>
         </div>
     </div>
@@ -206,7 +198,7 @@
 
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold cursor-pointer">Batal</button>
-                <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer">Perbarui Catatan</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold cursor-pointer">Perbarui Catatan</button>
             </div>
         </form>
     </div>
@@ -264,7 +256,7 @@
             }
 
             container.innerHTML = rows.map(r => {
-                const canDecide = ['admin', 'dinkes'].includes(USER_ROLE) || (USER_FASKES_ID && USER_FASKES_ID === r.penyedia_faskes_id);
+                const canDecide = ['faskes', 'penyedia'].includes(USER_ROLE) && USER_FASKES_ID && USER_FASKES_ID === r.penyedia_faskes_id;
                 const itemsText = (r.permintaan?.items || []).map(it => `${escapeHtml(it.nama_obat)} (${it.qty} ${escapeHtml(it.satuan)})`).join(', ') || 'Tidak ada item';
                 const actionButtons = canDecide
                     ? `<div class="flex items-center gap-2 shrink-0">
@@ -324,20 +316,20 @@
                 const perm = rek.permintaan || {};
                 const hasShipment = Array.isArray(item.pengiriman) && item.pengiriman.length > 0;
                 const shipment = hasShipment ? item.pengiriman[0] : null;
-                const canMutate = ['admin', 'dinkes'].includes(USER_ROLE) || (USER_FASKES_ID && USER_FASKES_ID === rek.penyedia_faskes_id);
+                const canMutate = ['faskes', 'penyedia'].includes(USER_ROLE) && USER_FASKES_ID && USER_FASKES_ID === rek.penyedia_faskes_id;
 
                 const statusBadge = item.status === 'disetujui'
                     ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Disetujui</span>`
                     : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Ditolak</span>`;
 
                 const shipmentCell = shipment
-                    ? `<a href="/pengiriman/${shipment.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-xs font-semibold hover:bg-sky-100">${escapeHtml(shipment.no_surat_jalan)}</a>`
+                    ? `<a href="/pengiriman/${shipment.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 border border-teal-200 text-xs font-semibold hover:bg-teal-100">${escapeHtml(shipment.no_surat_jalan)}</a>`
                     : (item.status === 'disetujui' && USER_FASKES_ID === rek.penyedia_faskes_id
                         ? `<a href="/pengiriman" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 border border-teal-200 text-xs font-semibold hover:bg-teal-100">Buat Surat Jalan &rarr;</a>`
                         : `<span class="text-xs text-slate-400">-</span>`);
 
                 const actions = canMutate
-                    ? `<button type="button" onclick="openEditModal(${item.id})" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold cursor-pointer">Edit Catatan</button>
+                    ? `<button type="button" onclick="openEditModal(${item.id})" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-semibold cursor-pointer">Edit Catatan</button>
                        ${!hasShipment ? `<button type="button" onclick="hapusPersetujuan(${item.id})" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold cursor-pointer">Batalkan</button>` : ''}`
                     : `<span class="text-xs text-slate-400">Lihat Saja</span>`;
 

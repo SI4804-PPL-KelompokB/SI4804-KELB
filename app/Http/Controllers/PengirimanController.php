@@ -61,6 +61,16 @@ class PengirimanController extends Controller
             && $user->faskes_id !== null
             && $pengiriman->persetujuan?->rekomendasi?->penyedia_faskes_id === $user->faskes_id;
 
-        return view('pengiriman.show', compact('user', 'pengiriman', 'isSupplier'));
+        $isPeminta = $user->hasRole(['faskes', 'penyedia'])
+            && $user->faskes_id !== null
+            && $pengiriman->persetujuan?->rekomendasi?->permintaan?->faskes_id === $user->faskes_id;
+
+        $canConfirmReceipt = $user->hasRole(['admin', 'dinkes']) || $isPeminta;
+
+        $kurirAktif = $isSupplier
+            ? \App\Models\Kendaraan::where('faskes_id', $user->faskes_id)->where('status', 'aktif')->orderBy('nama_kurir')->get()
+            : collect();
+
+        return view('pengiriman.show', compact('user', 'pengiriman', 'isSupplier', 'isPeminta', 'canConfirmReceipt', 'kurirAktif'));
     }
 }

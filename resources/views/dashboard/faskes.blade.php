@@ -136,7 +136,7 @@
 
         <!-- Kartu 3: Status Sesi & Keamanan -->
         <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Sesi &amp; Keamanan (NF1)</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Sesi &amp; Keamanan</h3>
             <div class="space-y-3 text-xs sm:text-sm">
                 <div>
                     <span class="text-slate-400 block text-[11px]">Waktu Login Terakhir:</span>

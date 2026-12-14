@@ -70,7 +70,7 @@
             <div>
                 <h2 class="text-base font-bold text-slate-700">Modul Administrasi Lanjutan</h2>
                 <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Manajemen pengguna, fasilitas kesehatan, dan master tingkat urgensi (PBI-11) akan muncul di navigasi setelah diimplementasikan.
+                    Manajemen pengguna, fasilitas kesehatan, dan master tingkat urgensi akan muncul di navigasi setelah diimplementasikan.
                 </p>
             </div>
         </div>
@@ -121,7 +121,7 @@
         </div>
 
         <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Sesi &amp; Keamanan (NF1)</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Sesi &amp; Keamanan</h3>
             <div class="space-y-3 text-xs sm:text-sm">
                 <div>
                     <span class="text-slate-400 block text-[11px]">Waktu Login Terakhir:</span>
