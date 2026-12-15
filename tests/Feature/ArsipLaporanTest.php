@@ -245,4 +245,107 @@ class ArsipLaporanTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['periode']);
     }
+
+    // ── Tahap 3: API Update Judul & Delete Arsip Laporan ─────────────────
+
+    #[Test]
+    public function dinkes_and_admin_can_update_arsip_judul_and_record_log(): void
+    {
+        $arsip = ArsipLaporan::create([
+            'user_id'   => $this->dinkes->id,
+            'judul'     => 'Judul Arsip Awal',
+            'periode'   => '2026-11',
+            'path_file' => 'arsip/rekap-2026-11.csv',
+            'catatan'   => 'Catatan awal',
+        ]);
+
+        $response = $this->actingAs($this->dinkes)->putJson("/api/arsip/{$arsip->id}", [
+            'judul'   => 'Judul Arsip Revisi Final November 2026',
+            'catatan' => 'Catatan diperbarui',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.judul', 'Judul Arsip Revisi Final November 2026')
+            ->assertJsonPath('data.catatan', 'Catatan diperbarui');
+
+        $this->assertDatabaseHas('arsip_laporan', [
+            'id'    => $arsip->id,
+            'judul' => 'Judul Arsip Revisi Final November 2026',
+        ]);
+
+        $this->assertDatabaseHas('log_aktivitas', [
+            'user_id'       => $this->dinkes->id,
+            'aktivitas'     => 'UPDATE_ARSIP_LAPORAN',
+            'tabel_terkait' => 'arsip_laporan',
+            'id_referensi'  => $arsip->id,
+        ]);
+
+        $this->actingAs($this->admin)->putJson("/api/arsip/{$arsip->id}", [
+            'judul' => 'Judul Audit Admin',
+        ])->assertStatus(200);
+
+        $this->actingAs($this->dinkes)
+            ->putJson('/api/arsip/99999', ['judul' => 'Tidak Ada'])
+            ->assertStatus(404);
+    }
+
+    #[Test]
+    public function update_arsip_validates_judul_and_blocks_non_dinkes(): void
+    {
+        $arsip = ArsipLaporan::create([
+            'user_id'   => $this->dinkes->id,
+            'judul'     => 'Arsip Resmi',
+            'periode'   => '2026-11',
+            'path_file' => 'arsip/rekap-2026-11.csv',
+        ]);
+
+        $this->actingAs($this->dinkes)
+            ->putJson("/api/arsip/{$arsip->id}", [])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['judul']);
+
+        foreach ([$this->faskesUser, $this->penyediaUser] as $unauthorized) {
+            $this->actingAs($unauthorized)
+                ->putJson("/api/arsip/{$arsip->id}", ['judul' => 'Ubah Ilegal'])
+                ->assertStatus(403);
+
+            $this->actingAs($unauthorized)
+                ->deleteJson("/api/arsip/{$arsip->id}")
+                ->assertStatus(403);
+        }
+    }
+
+    #[Test]
+    public function dinkes_and_admin_can_delete_arsip_and_file_with_log(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('arsip/rekap-hapus.csv', 'data,csv');
+
+        $arsip = ArsipLaporan::create([
+            'user_id'   => $this->dinkes->id,
+            'judul'     => 'Arsip Lama Akan Dihapus',
+            'periode'   => '2026-09',
+            'path_file' => 'arsip/rekap-hapus.csv',
+        ]);
+
+        $response = $this->actingAs($this->dinkes)->deleteJson("/api/arsip/{$arsip->id}");
+
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 'success');
+
+        $this->assertDatabaseMissing('arsip_laporan', ['id' => $arsip->id]);
+        Storage::disk('local')->assertMissing('arsip/rekap-hapus.csv');
+
+        $this->assertDatabaseHas('log_aktivitas', [
+            'user_id'       => $this->dinkes->id,
+            'aktivitas'     => 'HAPUS_ARSIP_LAPORAN',
+            'tabel_terkait' => 'arsip_laporan',
+            'id_referensi'  => $arsip->id,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->deleteJson('/api/arsip/99999')
+            ->assertStatus(404);
+    }
 }
