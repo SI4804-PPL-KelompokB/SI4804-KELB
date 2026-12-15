@@ -2,20 +2,21 @@
 
 namespace Tests\Browser;
 
-use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
 class ExampleTest extends DuskTestCase
 {
     /**
-     * A basic browser test example.
+     * Halaman awal mengarahkan tamu ke formulir login MedStock.id.
      */
-    public function test_basic_example(): void
+    public function test_login_page_renders_in_browser(): void
     {
         $this->browse(function (Browser $browser) {
-            $browser->visit('/')
-                ->waitForText("Let's get started");
+            $browser->visit('/login')
+                ->waitForText('Selamat datang kembali')
+                ->assertSee('MedStock.id')
+                ->assertSee('Masuk');
         });
     }
 }

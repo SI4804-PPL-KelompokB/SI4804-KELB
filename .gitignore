@@ -2,7 +2,10 @@
 .DS_Store
 .env
 .env.backup
+.env.dusk*
 .env.production
+/tests/Browser/screenshots/*
+/tests/Browser/console/*
 .phpactor.json
 .phpunit.result.cache
 /.fleet
@@ -22,3 +25,9 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+.env.dusk.local
+/database/dusk.sqlite
+/database/dusk.sqlite-journal
+/database/dusk.sqlite-wal
+/database/dusk.sqlite-shm

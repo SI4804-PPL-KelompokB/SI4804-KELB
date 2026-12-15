@@ -3,26 +3,39 @@
 namespace Tests\Feature;
 
 use App\Models\ArsipLaporan;
+use App\Models\Faskes;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
  * PBI-19: Tests untuk Manajemen Arsip Laporan Dinkes (F20).
  * Tahap 1: Skema database, model ArsipLaporan, relasi User, dan Seeder.
+ * Tahap 2: API Create & Read (/api/arsip), Generator Rekap Bulanan, Otorisasi, & Validasi.
  */
 class ArsipLaporanTest extends TestCase
 {
     use RefreshDatabase;
 
     private User $dinkes;
+    private User $admin;
+    private User $faskesUser;
+    private User $penyediaUser;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $faskes = Faskes::create([
+            'nama_faskes' => 'Puskesmas Sukamaju',
+            'jenis'       => 'Puskesmas',
+            'alamat'      => 'Jl. Sukamaju No. 18',
+            'kota'        => 'Kota Bandung',
+        ]);
 
         $this->dinkes = User::create([
             'name'      => 'Dr. Hendra Gunawan',
@@ -31,7 +44,35 @@ class ArsipLaporanTest extends TestCase
             'role'      => 'dinkes',
             'is_active' => true,
         ]);
+
+        $this->admin = User::create([
+            'name'      => 'Admin MedStock',
+            'email'     => 'admin@medstock.id',
+            'password'  => Hash::make('password123'),
+            'role'      => 'admin',
+            'is_active' => true,
+        ]);
+
+        $this->faskesUser = User::create([
+            'name'      => 'Ayu Nuraini',
+            'email'     => 'ayu.nuraini@puskesmas.go.id',
+            'password'  => Hash::make('password123'),
+            'role'      => 'faskes',
+            'faskes_id' => $faskes->id,
+            'is_active' => true,
+        ]);
+
+        $this->penyediaUser = User::create([
+            'name'      => 'Budi Santoso',
+            'email'     => 'penyedia@farmasikota.id',
+            'password'  => Hash::make('password123'),
+            'role'      => 'penyedia',
+            'faskes_id' => $faskes->id,
+            'is_active' => true,
+        ]);
     }
+
+    // ── Tahap 1: Skema, Model & Seeder ───────────────────────────────────
 
     #[Test]
     public function arsip_laporan_table_has_expected_columns(): void
@@ -92,5 +133,116 @@ class ArsipLaporanTest extends TestCase
             'periode' => '2026-11',
             'user_id' => $this->dinkes->id,
         ]);
+    }
+
+    // ── Tahap 2: API Create & Read Arsip Laporan ─────────────────────────
+
+    #[Test]
+    public function unauthenticated_and_non_dinkes_users_cannot_access_arsip_api(): void
+    {
+        $this->getJson('/api/arsip')->assertStatus(401);
+        $this->postJson('/api/arsip', [])->assertStatus(401);
+
+        foreach ([$this->faskesUser, $this->penyediaUser] as $unauthorized) {
+            $this->actingAs($unauthorized)->getJson('/api/arsip')->assertStatus(403);
+            $this->actingAs($unauthorized)->postJson('/api/arsip', [
+                'judul'   => 'Ilegal',
+                'periode' => '2026-12',
+            ])->assertStatus(403);
+        }
+    }
+
+    #[Test]
+    public function dinkes_and_admin_can_store_monthly_recap_with_generated_csv_and_log(): void
+    {
+        Storage::fake('local');
+
+        $response = $this->actingAs($this->dinkes)->postJson('/api/arsip', [
+            'judul'   => 'Rekapitulasi Bulanan Desember 2026',
+            'periode' => '2026-12',
+            'catatan' => 'Evaluasi stok obat darurat akhir tahun.',
+        ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.judul', 'Rekapitulasi Bulanan Desember 2026')
+            ->assertJsonPath('data.periode', '2026-12')
+            ->assertJsonPath('data.user_id', $this->dinkes->id);
+
+        $pathFile = $response->json('data.path_file');
+        Storage::disk('local')->assertExists($pathFile);
+
+        $this->assertDatabaseHas('arsip_laporan', [
+            'judul'     => 'Rekapitulasi Bulanan Desember 2026',
+            'periode'   => '2026-12',
+            'path_file' => $pathFile,
+        ]);
+
+        $this->assertDatabaseHas('log_aktivitas', [
+            'user_id'       => $this->dinkes->id,
+            'aktivitas'     => 'SIMPAN_ARSIP_LAPORAN',
+            'tabel_terkait' => 'arsip_laporan',
+        ]);
+
+        // Admin juga diizinkan menyimpan rekap
+        $this->actingAs($this->admin)->postJson('/api/arsip', [
+            'judul'   => 'Arsip Audit Admin Desember 2026',
+            'periode' => '2026-12',
+        ])->assertStatus(201);
+    }
+
+    #[Test]
+    public function dinkes_can_list_filter_search_and_view_single_arsip(): void
+    {
+        $a1 = ArsipLaporan::create([
+            'user_id'   => $this->dinkes->id,
+            'judul'     => 'Laporan Krisis Antivenom',
+            'periode'   => '2026-11',
+            'path_file' => 'arsip/rekap-2026-11.csv',
+        ]);
+
+        ArsipLaporan::create([
+            'user_id'   => $this->dinkes->id,
+            'judul'     => 'Laporan Rutin Oktober',
+            'periode'   => '2026-10',
+            'path_file' => 'arsip/rekap-2026-10.csv',
+        ]);
+
+        $this->actingAs($this->dinkes)
+            ->getJson('/api/arsip')
+            ->assertStatus(200)
+            ->assertJsonCount(2, 'data');
+
+        $this->actingAs($this->dinkes)
+            ->getJson('/api/arsip?periode=2026-11&search=Antivenom')
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonFragment(['judul' => 'Laporan Krisis Antivenom']);
+
+        $this->actingAs($this->dinkes)
+            ->getJson("/api/arsip/{$a1->id}")
+            ->assertStatus(200)
+            ->assertJsonPath('data.judul', 'Laporan Krisis Antivenom');
+
+        $this->actingAs($this->dinkes)
+            ->getJson('/api/arsip/99999')
+            ->assertStatus(404);
+    }
+
+    #[Test]
+    public function store_arsip_validates_required_and_periode_format(): void
+    {
+        $this->actingAs($this->dinkes)
+            ->postJson('/api/arsip', [])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['judul', 'periode']);
+
+        $this->actingAs($this->dinkes)
+            ->postJson('/api/arsip', [
+                'judul'   => 'Format Periode Salah',
+                'periode' => '2026-13',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['periode']);
     }
 }
