@@ -348,4 +348,63 @@ class ArsipLaporanTest extends TestCase
             ->deleteJson('/api/arsip/99999')
             ->assertStatus(404);
     }
+
+    // ── Tahap 4: Antarmuka Web Blade (/arsip) & Unduh CSV ────────────────
+
+    #[Test]
+    public function web_arsip_pages_crud_and_download_work_properly(): void
+    {
+        Storage::fake('local');
+
+        // Tamu & non-dinkes ditolak
+        $this->get('/arsip')->assertRedirect('/login');
+        $this->actingAs($this->faskesUser)->get('/arsip')->assertRedirect('/faskes/dashboard');
+
+        // Dinkes membuka halaman /arsip
+        $this->actingAs($this->dinkes)
+            ->get('/arsip')
+            ->assertStatus(200)
+            ->assertSee('Arsip Laporan Bulanan')
+            ->assertSee('Simpan Rekap Bulanan');
+
+        // Simpan rekap bulanan via web
+        $this->actingAs($this->dinkes)
+            ->post('/arsip', [
+                'judul'   => 'Laporan Web Desember 2026',
+                'periode' => '2026-12',
+                'catatan' => 'Catatan web arsip',
+            ])
+            ->assertRedirect('/arsip')
+            ->assertSessionHas('success');
+
+        $arsip = ArsipLaporan::where('judul', 'Laporan Web Desember 2026')->firstOrFail();
+
+        // Unduh berkas CSV
+        $this->actingAs($this->dinkes)
+            ->get("/arsip/{$arsip->id}/download")
+            ->assertStatus(200)
+            ->assertHeader('content-disposition');
+
+        // Edit judul via web
+        $this->actingAs($this->dinkes)
+            ->put("/arsip/{$arsip->id}", [
+                'judul'   => 'Laporan Web Desember 2026 (Final)',
+                'catatan' => 'Revisi catatan',
+            ])
+            ->assertRedirect('/arsip')
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('arsip_laporan', [
+            'id'    => $arsip->id,
+            'judul' => 'Laporan Web Desember 2026 (Final)',
+        ]);
+
+        // Hapus arsip via web
+        $this->actingAs($this->dinkes)
+            ->delete("/arsip/{$arsip->id}")
+            ->assertRedirect('/arsip')
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('arsip_laporan', ['id' => $arsip->id]);
+    }
 }
