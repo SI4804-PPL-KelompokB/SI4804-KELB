@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegistrationController;
+use App\Http\Controllers\Admin\AccountRegistrationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DrugCategoryController;
 use App\Http\Controllers\DrugController;
@@ -20,38 +22,54 @@ use App\Http\Controllers\StokController;
 use App\Http\Controllers\UrgensiController;
 use App\Http\Controllers\WilayahController;
 use App\Http\Controllers\TrackingController;
+use App\Http\Controllers\GuestController;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
 | Web Routes - MedStock.id
 |--------------------------------------------------------------------------
-| Autentikasi pengguna (Login/Logout) dan antarmuka Web untuk PBI yang telah
-| diimplementasikan (PBI-01, PBI-04, PBI-07, PBI-14, PBI-21).
 */
 
-// Redirect root ke dashboard jika login, atau ke formulir login jika belum
+// Halaman utama MedStock.id
 Route::get('/', function () {
-    return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
-});
+    return auth()->check()
+        ? redirect()->route('dashboard')
+        : app(GuestController::class)->index();
+})->name('guest.home');
 
-// Rute Autentikasi Tamu (Guest)
+// Rute Autentikasi Tamu
 Route::middleware('guest')->group(function () {
-    Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
+
+    // Login
+    Route::get('/login', [LoginController::class, 'showLoginForm'])
+        ->name('login');
+
     Route::post('/login', [LoginController::class, 'login'])
-        ->middleware('throttle:10,1') // Rate limiting keamanan proteksi brute force
+        ->middleware('throttle:10,1')
         ->name('login.attempt');
+
+    // Pendaftaran Akun
+    Route::get('/register', [RegistrationController::class, 'create'])
+        ->name('register');
+
+    Route::post('/register', [RegistrationController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('register.store');
 });
 
-// Rute Terotentikasi (Auth)
+// Rute Terotentikasi
 Route::middleware('auth')->group(function () {
-    // Aksi Logout
-    Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
-    // Central Dashboard Redirector
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    // Logout
+    Route::post('/logout', [LoginController::class, 'logout'])
+        ->name('logout');
 
-    // Dashboard masing-masing Peran dengan Proteksi Otorisasi RoleMiddleware
+    // Dashboard
+    Route::get('/dashboard', [DashboardController::class, 'index'])
+        ->name('dashboard');
+
+    // Dashboard masing-masing role
     Route::get('/faskes/dashboard', [DashboardController::class, 'faskes'])
         ->middleware('role:faskes')
         ->name('faskes.dashboard');
@@ -70,9 +88,37 @@ Route::middleware('auth')->group(function () {
 
     /*
     |--------------------------------------------------------------------------
+    | Manajemen Pengajuan Pendaftaran Akun (Khusus Admin)
+    |--------------------------------------------------------------------------
+    */
+
+    Route::middleware('role:admin')
+        ->prefix('admin')
+        ->name('admin.')
+        ->group(function () {
+
+            Route::get('/registrations', [AccountRegistrationController::class, 'index'])
+                ->name('registrations.index');
+
+            Route::get('/registrations/{registration}', [AccountRegistrationController::class, 'show'])
+                ->whereNumber('registration')
+                ->name('registrations.show');
+
+            Route::patch('/registrations/{registration}/approve', [AccountRegistrationController::class, 'approve'])
+                ->whereNumber('registration')
+                ->name('registrations.approve');
+
+            Route::patch('/registrations/{registration}/reject', [AccountRegistrationController::class, 'reject'])
+                ->whereNumber('registration')
+                ->name('registrations.reject');
+        });
+
+    /*
+    |--------------------------------------------------------------------------
     | PBI-04: CRUD Master Kategori Obat (Khusus Admin)
     |--------------------------------------------------------------------------
     */
+
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::resource('categories', DrugCategoryController::class)->except('show');
         Route::resource('obat', ObatController::class)->only(['index', 'store', 'update', 'destroy']);
@@ -81,26 +127,30 @@ Route::middleware('auth')->group(function () {
 
     /*
     |--------------------------------------------------------------------------
-    | PBI-14: CRUD Data Kendaraan / Kurir Internal (Penyedia & Faskes Penyuplai)
+    | PBI-14: CRUD Data Kendaraan / Kurir Internal
     |--------------------------------------------------------------------------
     */
-    Route::middleware('role:penyedia,faskes')->prefix('penyedia')->name('penyedia.')->group(function () {
-        Route::get('/kendaraan', [KendaraanController::class, 'index'])->name('kendaraan.index');
-        Route::get('/kendaraan/create', [KendaraanController::class, 'create'])->name('kendaraan.create');
-        Route::post('/kendaraan', [KendaraanController::class, 'store'])->name('kendaraan.store');
-        Route::get('/kendaraan/{kendaraan}/edit', [KendaraanController::class, 'edit'])->name('kendaraan.edit');
-        Route::put('/kendaraan/{kendaraan}', [KendaraanController::class, 'update'])->name('kendaraan.update');
-        Route::delete('/kendaraan/{kendaraan}', [KendaraanController::class, 'destroy'])->name('kendaraan.destroy');
-    });
+
+    Route::middleware('role:penyedia,faskes')
+        ->prefix('penyedia')
+        ->name('penyedia.')
+        ->group(function () {
+            Route::get('/kendaraan', [KendaraanController::class, 'index'])->name('kendaraan.index');
+            Route::get('/kendaraan/create', [KendaraanController::class, 'create'])->name('kendaraan.create');
+            Route::post('/kendaraan', [KendaraanController::class, 'store'])->name('kendaraan.store');
+            Route::get('/kendaraan/{kendaraan}/edit', [KendaraanController::class, 'edit'])->name('kendaraan.edit');
+            Route::put('/kendaraan/{kendaraan}', [KendaraanController::class, 'update'])->name('kendaraan.update');
+            Route::delete('/kendaraan/{kendaraan}', [KendaraanController::class, 'destroy'])->name('kendaraan.destroy');
+        });
 
     /*
     |--------------------------------------------------------------------------
     | PBI-01: Manajemen Data Wilayah
     |--------------------------------------------------------------------------
-    | READ  → semua role yang terautentikasi
-    | WRITE → hanya admin dan dinkes
     */
-    Route::get('/wilayah', [WilayahController::class, 'index'])->name('wilayah.index');
+
+    Route::get('/wilayah', [WilayahController::class, 'index'])
+        ->name('wilayah.index');
 
     Route::middleware('role:admin,dinkes')->group(function () {
         Route::post('/wilayah', [WilayahController::class, 'store'])->name('wilayah.store');
@@ -112,13 +162,10 @@ Route::middleware('auth')->group(function () {
     |--------------------------------------------------------------------------
     | PBI-02: Manajemen Data Fasilitas Kesehatan
     |--------------------------------------------------------------------------
-    | READ  → semua role yang terautentikasi (admin, dinkes, faskes, penyedia)
-    | WRITE → hanya admin dan dinkes
-    |
-    | Catatan: Laravel kadang salah singularisasi 'faskes' → 'faske',
-    | sehingga parameter route disetel manual dengan ->parameters().
     */
-    Route::get('/faskes', [FaskesController::class, 'index'])->name('faskes.index');
+
+    Route::get('/faskes', [FaskesController::class, 'index'])
+        ->name('faskes.index');
 
     Route::middleware('role:admin,dinkes')->group(function () {
         Route::resource('faskes', FaskesController::class)
@@ -131,6 +178,7 @@ Route::middleware('auth')->group(function () {
     | PBI-03: Pengelolaan Data Pegawai / PIC Faskes
     |--------------------------------------------------------------------------
     */
+
     Route::middleware('role:admin,dinkes,faskes')->group(function () {
         Route::get('/pegawai', [PegawaiController::class, 'index'])->name('pegawai.index');
         Route::get('/pegawai/export/csv', [PegawaiController::class, 'exportCsv'])->name('pegawai.export');
@@ -157,39 +205,40 @@ Route::middleware('auth')->group(function () {
 
     /*
     |--------------------------------------------------------------------------
-    | PBI-07: Pencatatan Permintaan Darurat Faskes (Antarmuka Web)
+    | PBI-07: Pencatatan Permintaan Darurat Faskes
     |--------------------------------------------------------------------------
-    | Selaras dengan otorisasi API: faskes, dinkes, dan admin dapat mengakses
-    | halaman; penyedia ditolak (403). Operasi tulis dilakukan via /api/permintaan.
     */
+
     Route::get('/permintaan', [PermintaanController::class, 'index'])
         ->middleware('role:faskes,dinkes,admin')
         ->name('permintaan.index');
 
     /*
     |--------------------------------------------------------------------------
-    | PBI-09: Pencatatan Dokumen Penawaran Surplus (Antarmuka Web)
+    | PBI-09: Pencatatan Dokumen Penawaran Surplus
     |--------------------------------------------------------------------------
     */
+
     Route::get('/penawaran', [PenawaranController::class, 'index'])
         ->middleware('role:faskes,penyedia,dinkes,admin')
         ->name('penawaran.index');
 
     /*
     |--------------------------------------------------------------------------
-    | PBI-10: Pengelolaan Detail Item Obat Surplus (Antarmuka Web)
+    | PBI-10: Pengelolaan Detail Item Obat Surplus
     |--------------------------------------------------------------------------
     */
+
     Route::get('/penawaran/{penawaran_id}/items', [PenawaranItemController::class, 'index'])
         ->middleware('role:faskes,penyedia,dinkes,admin')
         ->name('penawaran.items.index');
 
     /*
     |--------------------------------------------------------------------------
-    | PBI-21: Manajemen Pesan Internal / Inbox Faskes (Briantara Pradhipta)
+    | PBI-21: Manajemen Pesan Internal / Inbox
     |--------------------------------------------------------------------------
-    | Semua pengguna terautentikasi dapat membaca dan mengirim pesan internal.
     */
+
     Route::get('/inbox', [InboxController::class, 'index'])->name('inbox.index');
     Route::post('/inbox', [InboxController::class, 'store'])->name('inbox.store');
     Route::put('/inbox/{id}', [InboxController::class, 'update'])->name('inbox.update');
@@ -200,7 +249,9 @@ Route::middleware('auth')->group(function () {
     | PBI-11: Manajemen Master Tingkat Urgensi
     |--------------------------------------------------------------------------
     */
-    Route::get('/urgensi', [UrgensiController::class, 'index'])->name('urgensi.index');
+
+    Route::get('/urgensi', [UrgensiController::class, 'index'])
+        ->name('urgensi.index');
 
     Route::middleware('role:admin,dinkes')->group(function () {
         Route::post('/urgensi', [UrgensiController::class, 'store'])->name('urgensi.store');
@@ -210,15 +261,17 @@ Route::middleware('auth')->group(function () {
 
     /*
     |--------------------------------------------------------------------------
-    | PBI-12: Rekomendasi & Pencocokan Distribusi Obat (Antarmuka Web)
+    | PBI-12: Rekomendasi & Pencocokan Distribusi Obat
     |--------------------------------------------------------------------------
     */
+
     Route::get('/rekomendasi-distribusi', [RekomendasiController::class, 'index'])
         ->middleware('role:admin,dinkes,faskes')
         ->name('rekomendasi.index');
+
     /*
     |--------------------------------------------------------------------------
-    | PBI-16 Log Status Pengiriman (Tracking)
+    | PBI-16: Log Status Pengiriman (Tracking)
     |--------------------------------------------------------------------------
     */
 
@@ -229,33 +282,36 @@ Route::middleware('auth')->group(function () {
 
     /*
     |--------------------------------------------------------------------------
-    | PBI-13: Tanggapan / Persetujuan Bantuan (Antarmuka Web)
+    | PBI-13: Tanggapan / Persetujuan Bantuan
     |--------------------------------------------------------------------------
     */
+
     Route::get('/persetujuan', [PersetujuanController::class, 'index'])
         ->middleware('role:admin,dinkes,faskes,penyedia')
         ->name('persetujuan.index');
 
     /*
     |--------------------------------------------------------------------------
-    | PBI-15: Surat Jalan / Pengiriman (Antarmuka Web)
+    | PBI-15: Surat Jalan / Pengiriman
     |--------------------------------------------------------------------------
     */
+
     Route::get('/pengiriman', [PengirimanController::class, 'index'])
         ->middleware('role:admin,dinkes,faskes,penyedia')
         ->name('pengiriman.index');
+
     Route::get('/pengiriman/{id}', [PengirimanController::class, 'show'])
         ->middleware('role:admin,dinkes,faskes,penyedia')
         ->name('pengiriman.show');
 
     /*
     |--------------------------------------------------------------------------
-    | PBI-20: Pengelolaan Papan Pengumuman Info Darurat (Briantara Pradhipta)
+    | PBI-20: Pengelolaan Papan Pengumuman Info Darurat
     |--------------------------------------------------------------------------
-    | READ  → semua role yang terautentikasi
-    | WRITE → hanya admin dan dinkes (F21)
     */
-    Route::get('/pengumuman', [PengumumanController::class, 'index'])->name('pengumuman.index');
+
+    Route::get('/pengumuman', [PengumumanController::class, 'index'])
+        ->name('pengumuman.index');
 
     Route::middleware('role:admin,dinkes')->group(function () {
         Route::post('/pengumuman', [PengumumanController::class, 'store'])->name('pengumuman.store');
@@ -265,12 +321,12 @@ Route::middleware('auth')->group(function () {
 
     /*
     |--------------------------------------------------------------------------
-    | PBI-06: Pengelolaan Inventaris / Stok Obat Internal (F7)
+    | PBI-06: Pengelolaan Inventaris / Stok Obat Internal
     |--------------------------------------------------------------------------
-    | READ  → semua role yang terautentikasi
-    | WRITE → hanya faskes dan penyedia
     */
-    Route::get('/stok', [StokController::class, 'index'])->name('stok.index');
+
+    Route::get('/stok', [StokController::class, 'index'])
+        ->name('stok.index');
 
     Route::middleware('role:faskes,penyedia')->group(function () {
         Route::post('/stok', [StokController::class, 'store'])->name('stok.store');

@@ -153,6 +153,12 @@
 
     if ($userRole === 'admin') {
         $navItems[] = [
+    'label' => 'Pengajuan Akun',
+    'route' => 'admin.registrations.index',
+    'active' => request()->routeIs('admin.registrations.*'),
+    'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2m16-10a4 4 0 110-8m4 18v-2a4 4 0 00-3-3.87M14 3.13a4 4 0 010 7.75" />',
+];
+        $navItems[] = [
             'label' => 'Data Obat',
             'route' => 'drugs.index',
             'active' => request()->routeIs('drugs.*'),
