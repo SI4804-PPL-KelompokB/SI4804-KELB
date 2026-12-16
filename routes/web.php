@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ArsipLaporanController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DrugCategoryController;
@@ -276,5 +277,19 @@ Route::middleware('auth')->group(function () {
         Route::post('/stok', [StokController::class, 'store'])->name('stok.store');
         Route::put('/stok/{id}', [StokController::class, 'update'])->name('stok.update');
         Route::delete('/stok/{id}', [StokController::class, 'destroy'])->name('stok.destroy');
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-19: Manajemen Arsip Laporan Dinkes (Briantara Pradhipta)
+    |--------------------------------------------------------------------------
+    | Hanya admin dan dinkes yang dapat mengakses dan mengelola arsip laporan (F20).
+    */
+    Route::middleware('role:admin,dinkes')->group(function () {
+        Route::get('/arsip', [ArsipLaporanController::class, 'index'])->name('arsip.index');
+        Route::post('/arsip', [ArsipLaporanController::class, 'store'])->name('arsip.store');
+        Route::put('/arsip/{id}', [ArsipLaporanController::class, 'update'])->name('arsip.update');
+        Route::delete('/arsip/{id}', [ArsipLaporanController::class, 'destroy'])->name('arsip.destroy');
+        Route::get('/arsip/{id}/download', [ArsipLaporanController::class, 'download'])->name('arsip.download');
     });
 });

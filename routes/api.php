@@ -288,4 +288,6 @@ Route::middleware(['auth', 'role:admin,dinkes'])->group(function () {
     Route::get('/arsip', [ArsipLaporanController::class, 'index']);
     Route::post('/arsip', [ArsipLaporanController::class, 'store']);
     Route::get('/arsip/{id}', [ArsipLaporanController::class, 'show']);
+    Route::put('/arsip/{id}', [ArsipLaporanController::class, 'update']);
+    Route::delete('/arsip/{id}', [ArsipLaporanController::class, 'destroy']);
 });

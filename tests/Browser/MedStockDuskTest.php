@@ -2,8 +2,10 @@
 
 namespace Tests\Browser;
 
+use App\Models\ArsipLaporan;
 use App\Models\Obat;
 use App\Models\Stok;
+use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
@@ -80,5 +82,58 @@ class MedStockDuskTest extends DuskTestCase
             $browser->waitForLocation('/login')
                 ->waitForText('Selamat datang kembali');
         });
+    }
+
+    /**
+     * Pengujian end-to-end PBI-19: Login Dinkes -> /arsip -> Simpan Rekap, Edit Judul & Hapus.
+     */
+    public function test_dinkes_can_login_and_manage_monthly_arsip_laporan(): void
+    {
+        $judulAwal = 'Rekap Dusk ' . time();
+        $judulBaru = $judulAwal . ' (Revisi)';
+
+        try {
+            $this->browse(function (Browser $browser) use ($judulAwal, $judulBaru) {
+                $dinkes = User::where('role', 'dinkes')->firstOrFail();
+
+                $browser->driver->manage()->deleteAllCookies();
+                $browser->loginAs($dinkes)
+                    ->visit('/arsip')
+                    ->waitForText('Arsip Laporan Bulanan')
+                    ->waitFor('#btn-open-modal-tambah');
+
+                // 1. Buka modal Simpan Rekap Bulanan, isi form, dan submit
+                $browser->script('openModalTambah();');
+                $browser->waitFor('#modalTambah:not(.hidden)')
+                    ->script([
+                        "document.getElementById('tambah_judul').value = " . json_encode($judulAwal) . ";",
+                        "document.getElementById('tambah_periode').value = '2026-12';",
+                        "document.getElementById('tambah_catatan').value = 'Pengujian E2E Dusk PBI-19';",
+                        "document.querySelector('#modalTambah form').requestSubmit();",
+                    ]);
+
+                $browser->waitForText('berhasil disimpan', 10)
+                    ->assertSee($judulAwal);
+
+                // 2. Verifikasi Edit Judul Arsip
+                $browser->script("Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === 'Edit Judul').click();");
+                $browser->waitFor('#modalEdit:not(.hidden)')
+                    ->script([
+                        "document.getElementById('edit_judul').value = " . json_encode($judulBaru) . ";",
+                        "document.getElementById('formEditArsip').requestSubmit();",
+                    ]);
+
+                $browser->waitForText('berhasil diperbarui', 10)
+                    ->assertSee($judulBaru);
+
+                // 3. Verifikasi Hapus Arsip
+                $browser->script("window.confirm = function() { return true; }; document.querySelector('form[action*=\"/arsip/\"]').requestSubmit();");
+                $browser->waitForText('berhasil dihapus', 10)
+                    ->visit('/arsip')
+                    ->assertDontSee($judulBaru);
+            });
+        } finally {
+            ArsipLaporan::whereIn('judul', [$judulAwal, $judulBaru])->delete();
+        }
     }
 }
