@@ -49,6 +49,10 @@ class LogPengirimanController extends Controller
 
         $terakhir = $logs->last();
         $berikutnya = LogPengiriman::statusBerikutnya($terakhir?->status);
+        $bap = $pengiriman->beritaAcara;
+        $adalahFaskesTujuan = $user->hasRole('faskes')
+            && $user->faskes_id !== null
+            && $this->tujuanFaskesId($pengiriman) === (int) $user->faskes_id;
 
         return response()->json([
             'status' => 'success',
@@ -61,6 +65,12 @@ class LogPengirimanController extends Controller
                 'status_berikutnya_label' => $berikutnya ? LogPengiriman::STATUS_LABELS[$berikutnya] : null,
                 // true bila tombol Berita Acara (PBI-17) boleh aktif
                 'barang_diterima' => $terakhir?->status === LogPengiriman::STATUS_DITERIMA,
+                'berita_acara' => $bap ? [
+                    'id' => $bap->id,
+                    'no_berita_acara' => $bap->no_berita_acara,
+                    'status' => $bap->status,
+                    'status_label' => $bap->status_label,
+                ] : null,
                 // seluruh tahap baku, agar tampilan dapat menampilkan tahap yang belum tercapai
                 'tahapan' => collect(LogPengiriman::STATUS_LABELS)
                     ->map(fn (string $label, string $status) => ['status' => $status, 'label' => $label])
@@ -69,6 +79,10 @@ class LogPengirimanController extends Controller
                 'izin' => [
                     'boleh_tambah' => $berikutnya !== null
                         && $this->bolehMengubah($pengiriman, $user, $berikutnya),
+                    'boleh_buat_berita_acara' => $adalahFaskesTujuan
+                        && $terakhir?->status === LogPengiriman::STATUS_DITERIMA
+                        && $bap === null,
+                    'adalah_faskes_tujuan' => $adalahFaskesTujuan,
                 ],
                 'timeline' => $logs->map(function (LogPengiriman $log) use ($pengiriman, $user, $terakhir) {
                     $dapatDiubah = $this->bolehMengubah($pengiriman, $user, $log->status);
@@ -224,7 +238,12 @@ class LogPengirimanController extends Controller
                 return $this->error('Hanya status terakhir yang dapat dihapus.', 409);
             }
 
-            // TODO PBI-17: tolak penghapusan bila status "diterima" sudah punya Berita Acara final.
+            if ($logPengiriman->status === LogPengiriman::STATUS_DITERIMA && $pengiriman->beritaAcara()->exists()) {
+                return $this->error(
+                    'Status Barang Diterima tidak dapat dihapus karena pengiriman ini sudah memiliki Berita Acara Penerimaan.',
+                    409
+                );
+            }
 
             $label = $logPengiriman->status_label;
             $id = $logPengiriman->id;
