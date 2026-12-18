@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\RekomendasiController;
 use App\Http\Controllers\Api\StokController;
 use App\Http\Controllers\Api\UrgensiController;
 use App\Http\Controllers\Api\WilayahController;
+use App\Http\Controllers\Api\BeritaAcaraController;
 use App\Http\Controllers\Api\LogPengirimanController;
 use Illuminate\Support\Facades\Route;
 
@@ -257,6 +258,33 @@ Route::middleware('auth')->group(function () {
         Route::post('/log-pengiriman', [LogPengirimanController::class, 'store']);
         Route::put('/log-pengiriman/{id}', [LogPengirimanController::class, 'update']);
         Route::delete('/log-pengiriman/{id}', [LogPengirimanController::class, 'destroy']);
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
+| PBI-17: Berita Acara Penerimaan Obat (KEL-31)
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth')->group(function () {
+    Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
+        Route::get('/berita-acara', [BeritaAcaraController::class, 'index']);
+        Route::get('/berita-acara/pengiriman/{pengiriman_id}', [BeritaAcaraController::class, 'byPengiriman'])
+            ->whereNumber('pengiriman_id');
+        Route::get('/berita-acara/{id}', [BeritaAcaraController::class, 'show'])
+            ->whereNumber('id');
+        Route::get('/berita-acara/{id}/lampiran', [BeritaAcaraController::class, 'lampiran'])
+            ->whereNumber('id');
+    });
+
+    Route::middleware('role:faskes')->group(function () {
+        Route::post('/berita-acara', [BeritaAcaraController::class, 'store']);
+        Route::put('/berita-acara/{id}', [BeritaAcaraController::class, 'update'])
+            ->whereNumber('id');
+        Route::patch('/berita-acara/{id}/finalkan', [BeritaAcaraController::class, 'finalkan'])
+            ->whereNumber('id');
+        Route::delete('/berita-acara/{id}', [BeritaAcaraController::class, 'destroy'])
+            ->whereNumber('id');
     });
 });
 
