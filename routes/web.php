@@ -22,6 +22,7 @@ use App\Http\Controllers\RekomendasiController;
 use App\Http\Controllers\StokController;
 use App\Http\Controllers\UrgensiController;
 use App\Http\Controllers\WilayahController;
+use App\Http\Controllers\BeritaAcaraController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\GuestController;
 use Illuminate\Support\Facades\Route;
@@ -280,6 +281,25 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:admin,dinkes,faskes,penyedia')
         ->whereNumber('pengiriman_id')
         ->name('pengiriman.tracking');
+
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-17: Berita Acara Penerimaan Obat (KEL-31)
+    |--------------------------------------------------------------------------
+    */
+
+    Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
+        Route::get('/berita-acara', [BeritaAcaraController::class, 'index'])
+            ->name('berita-acara.index');
+
+        Route::get('/pengiriman/{pengiriman_id}/berita-acara', [BeritaAcaraController::class, 'pengiriman'])
+            ->whereNumber('pengiriman_id')
+            ->name('berita-acara.pengiriman');
+
+        Route::get('/berita-acara/{id}', [BeritaAcaraController::class, 'show'])
+            ->whereNumber('id')
+            ->name('berita-acara.show');
+    });
 
     /*
     |--------------------------------------------------------------------------

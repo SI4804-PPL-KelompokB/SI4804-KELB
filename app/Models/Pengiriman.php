@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Pengiriman extends Model
@@ -65,6 +66,16 @@ class Pengiriman extends Model
     public function permintaan(): HasOne
     {
         return $this->hasOne(Permintaan::class, 'pengiriman_id');
+    }
+
+    public function logPengiriman(): HasMany
+    {
+        return $this->hasMany(LogPengiriman::class, 'pengiriman_id');
+    }
+
+    public function beritaAcara(): HasOne
+    {
+        return $this->hasOne(BeritaAcaraPenerimaan::class, 'pengiriman_id');
     }
 
     /**
