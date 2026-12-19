@@ -29,265 +29,281 @@ use Illuminate\Support\Facades\Route;
 | header X-XSRF-TOKEN (CSRF token dari cookie XSRF-TOKEN).
 */
 
+if (! defined('API_ROUTE_ID')) {
+    define('API_ROUTE_ID', '/{id}');
+    define('API_ROUTE_ITEMS', '/{id}/items');
+    define('API_ROUTE_ITEM_DETAIL', '/items/{item_id}');
+    define('API_ROLE_ADMIN_DINKES', 'role:admin,dinkes');
+    define('API_ROLE_FASKES_PENYEDIA', 'role:faskes,penyedia');
+    define('API_ROLE_PENYEDIA_FASKES', 'role:penyedia,faskes');
+    define('API_ROLE_ALL', 'role:admin,dinkes,faskes,penyedia');
+    define('API_ACTION_INDEX', 'index');
+    define('API_ACTION_SHOW', 'show');
+    define('API_ACTION_STORE', 'store');
+    define('API_ACTION_UPDATE', 'update');
+    define('API_ACTION_DESTROY', 'destroy');
+}
+
 Route::middleware('auth')->group(function () {
     // =========================================================================
     // PBI-01: Manajemen Data Wilayah / Zona Faskes
     // =========================================================================
-    Route::get('/wilayah', [WilayahController::class, 'index']);
-    Route::get('/wilayah/{id}', [WilayahController::class, 'show']);
+    Route::prefix('wilayah')->group(function () {
+        Route::get('/', [WilayahController::class, API_ACTION_INDEX]);
+        Route::get(API_ROUTE_ID, [WilayahController::class, API_ACTION_SHOW]);
 
-    Route::middleware('role:admin,dinkes')->group(function () {
-        Route::post('/wilayah', [WilayahController::class, 'store']);
-        Route::put('/wilayah/{id}', [WilayahController::class, 'update']);
-        Route::delete('/wilayah/{id}', [WilayahController::class, 'destroy']);
+        Route::middleware(API_ROLE_ADMIN_DINKES)->group(function () {
+            Route::post('/', [WilayahController::class, API_ACTION_STORE]);
+            Route::put(API_ROUTE_ID, [WilayahController::class, API_ACTION_UPDATE]);
+            Route::delete(API_ROUTE_ID, [WilayahController::class, API_ACTION_DESTROY]);
+        });
     });
 
     // =========================================================================
     // PBI-02: Manajemen Data Fasilitas Kesehatan
     // =========================================================================
-    Route::get('/faskes', [FaskesController::class, 'index']);
-    Route::get('/faskes/{id}', [FaskesController::class, 'show']);
+    Route::prefix('faskes')->group(function () {
+        Route::get('/', [FaskesController::class, API_ACTION_INDEX]);
+        Route::get(API_ROUTE_ID, [FaskesController::class, API_ACTION_SHOW]);
 
-    Route::middleware('role:admin,dinkes')->group(function () {
-        Route::post('/faskes', [FaskesController::class, 'store']);
-        Route::put('/faskes/{id}', [FaskesController::class, 'update']);
-        Route::delete('/faskes/{id}', [FaskesController::class, 'destroy']);
+        Route::middleware(API_ROLE_ADMIN_DINKES)->group(function () {
+            Route::post('/', [FaskesController::class, API_ACTION_STORE]);
+            Route::put(API_ROUTE_ID, [FaskesController::class, API_ACTION_UPDATE]);
+            Route::delete(API_ROUTE_ID, [FaskesController::class, API_ACTION_DESTROY]);
+        });
     });
 
     // =========================================================================
     // PBI-03: Pengelolaan Data Pegawai / PIC Faskes
     // =========================================================================
-    Route::get('/pegawai', [PegawaiController::class, 'index']);
-    Route::get('/pegawai/{id}', [PegawaiController::class, 'show'])->whereNumber('id');
+    Route::prefix('pegawai')->group(function () {
+        Route::get('/', [PegawaiController::class, API_ACTION_INDEX]);
+        Route::get(API_ROUTE_ID, [PegawaiController::class, API_ACTION_SHOW])->whereNumber('id');
 
-    Route::middleware('role:admin,dinkes')->group(function () {
-        Route::post('/pegawai', [PegawaiController::class, 'store']);
-        Route::put('/pegawai/{id}', [PegawaiController::class, 'update'])->whereNumber('id');
-        Route::delete('/pegawai/{id}', [PegawaiController::class, 'destroy'])->whereNumber('id');
-        Route::patch('/pegawai/{id}/toggle-status', [PegawaiController::class, 'toggleStatus'])->whereNumber('id');
+        Route::middleware(API_ROLE_ADMIN_DINKES)->group(function () {
+            Route::post('/', [PegawaiController::class, API_ACTION_STORE]);
+            Route::put(API_ROUTE_ID, [PegawaiController::class, API_ACTION_UPDATE])->whereNumber('id');
+            Route::delete(API_ROUTE_ID, [PegawaiController::class, API_ACTION_DESTROY])->whereNumber('id');
+            Route::patch(API_ROUTE_ID . '/toggle-status', [PegawaiController::class, 'toggleStatus'])->whereNumber('id');
+        });
     });
 
     // =========================================================================
     // PBI-07 & PBI-08: Permintaan Darurat Faskes & Detail Item Obat
     // =========================================================================
-    Route::middleware('role:faskes,dinkes,admin')->group(function () {
-        Route::get('/permintaan', [PermintaanController::class, 'index']);
-        Route::get('/permintaan/{id}', [PermintaanController::class, 'show']);
-        Route::get('/permintaan/{id}/items', [PermintaanItemController::class, 'index']);
-    });
+    Route::prefix('permintaan')->group(function () {
+        Route::middleware('role:faskes,dinkes,admin')->group(function () {
+            Route::get('/', [PermintaanController::class, API_ACTION_INDEX]);
+            Route::get(API_ROUTE_ID, [PermintaanController::class, API_ACTION_SHOW]);
+            Route::get(API_ROUTE_ITEMS, [PermintaanItemController::class, API_ACTION_INDEX]);
+        });
 
-    Route::middleware('role:faskes')->group(function () {
-        Route::post('/permintaan', [PermintaanController::class, 'store']);
-        Route::put('/permintaan/{id}', [PermintaanController::class, 'update']);
-        Route::delete('/permintaan/{id}', [PermintaanController::class, 'destroy']);
+        Route::middleware('role:faskes')->group(function () {
+            Route::post('/', [PermintaanController::class, API_ACTION_STORE]);
+            Route::put(API_ROUTE_ID, [PermintaanController::class, API_ACTION_UPDATE]);
+            Route::delete(API_ROUTE_ID, [PermintaanController::class, API_ACTION_DESTROY]);
 
-        Route::post('/permintaan/{id}/items', [PermintaanItemController::class, 'store']);
-        Route::put('/permintaan/items/{item_id}', [PermintaanItemController::class, 'update']);
-        Route::delete('/permintaan/items/{item_id}', [PermintaanItemController::class, 'destroy']);
-    });
-
-    // =========================================================================
-    // PBI-09: Pencatatan Dokumen Penawaran Surplus
-    // =========================================================================
-    Route::middleware('role:faskes,penyedia,dinkes,admin')->group(function () {
-        Route::get('/penawaran', [PenawaranController::class, 'index']);
-        Route::get('/penawaran/{id}', [PenawaranController::class, 'show']);
-    });
-
-    Route::middleware('role:faskes,penyedia')->group(function () {
-        Route::post('/penawaran', [PenawaranController::class, 'store']);
-        Route::put('/penawaran/{id}', [PenawaranController::class, 'update']);
-        Route::delete('/penawaran/{id}', [PenawaranController::class, 'destroy']);
+            Route::post(API_ROUTE_ITEMS, [PermintaanItemController::class, API_ACTION_STORE]);
+            Route::put(API_ROUTE_ITEM_DETAIL, [PermintaanItemController::class, API_ACTION_UPDATE]);
+            Route::delete(API_ROUTE_ITEM_DETAIL, [PermintaanItemController::class, API_ACTION_DESTROY]);
+        });
     });
 
     // =========================================================================
-    // PBI-10: Pengelolaan Detail Item Obat Surplus
+    // PBI-09 & PBI-10: Pencatatan Dokumen Penawaran Surplus & Detail Item Obat
     // =========================================================================
-    Route::middleware('role:faskes,penyedia,dinkes,admin')->group(function () {
-        Route::get('/penawaran/{id}/items', [PenawaranItemController::class, 'index']);
+    Route::prefix('penawaran')->group(function () {
+        Route::middleware('role:faskes,penyedia,dinkes,admin')->group(function () {
+            Route::get('/', [PenawaranController::class, API_ACTION_INDEX]);
+            Route::get(API_ROUTE_ID, [PenawaranController::class, API_ACTION_SHOW]);
+            Route::get(API_ROUTE_ITEMS, [PenawaranItemController::class, API_ACTION_INDEX]);
+        });
+
+        Route::middleware(API_ROLE_FASKES_PENYEDIA)->group(function () {
+            Route::post('/', [PenawaranController::class, API_ACTION_STORE]);
+            Route::put(API_ROUTE_ID, [PenawaranController::class, API_ACTION_UPDATE]);
+            Route::delete(API_ROUTE_ID, [PenawaranController::class, API_ACTION_DESTROY]);
+
+            Route::post(API_ROUTE_ITEMS, [PenawaranItemController::class, API_ACTION_STORE]);
+            Route::put(API_ROUTE_ITEM_DETAIL, [PenawaranItemController::class, API_ACTION_UPDATE]);
+            Route::delete(API_ROUTE_ITEM_DETAIL, [PenawaranItemController::class, API_ACTION_DESTROY]);
+        });
     });
 
-    Route::middleware('role:faskes,penyedia')->group(function () {
-        Route::post('/penawaran/{id}/items', [PenawaranItemController::class, 'store']);
-        Route::put('/penawaran/items/{item_id}', [PenawaranItemController::class, 'update']);
-        Route::delete('/penawaran/items/{item_id}', [PenawaranItemController::class, 'destroy']);
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-21: Manajemen Pesan Internal / Inbox Faskes (Briantara Pradhipta)
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('inbox')->group(function () {
+        Route::get('/', [InboxController::class, API_ACTION_INDEX]);
+        Route::post('/', [InboxController::class, API_ACTION_STORE]);
+        Route::get('/recipients', [InboxController::class, 'recipients']);
+        Route::get(API_ROUTE_ID, [InboxController::class, API_ACTION_SHOW]);
+        Route::put(API_ROUTE_ID, [InboxController::class, API_ACTION_UPDATE]);
+        Route::delete(API_ROUTE_ID, [InboxController::class, API_ACTION_DESTROY]);
     });
-});
 
-/*
-|--------------------------------------------------------------------------
-| PBI-21: Manajemen Pesan Internal / Inbox Faskes (Briantara Pradhipta)
-|--------------------------------------------------------------------------
-*/
-Route::middleware('auth')->group(function () {
-    Route::get('/inbox', [InboxController::class, 'index']);
-    Route::post('/inbox', [InboxController::class, 'store']);
-    Route::get('/inbox/recipients', [InboxController::class, 'recipients']);
-    Route::get('/inbox/{id}', [InboxController::class, 'show']);
-    Route::put('/inbox/{id}', [InboxController::class, 'update']);
-    Route::delete('/inbox/{id}', [InboxController::class, 'destroy']);
-});
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-11: Manajemen Master Tingkat Urgensi
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('urgensi')->group(function () {
+        Route::get('/', [UrgensiController::class, API_ACTION_INDEX]);
+        Route::get(API_ROUTE_ID, [UrgensiController::class, API_ACTION_SHOW]);
 
-/*
-|--------------------------------------------------------------------------
-| PBI-11: Manajemen Master Tingkat Urgensi
-|--------------------------------------------------------------------------
-*/
-Route::middleware('auth')->group(function () {
-    Route::get('/urgensi', [UrgensiController::class, 'index']);
-    Route::get('/urgensi/{id}', [UrgensiController::class, 'show']);
-
-    Route::middleware('role:admin,dinkes')->group(function () {
-        Route::post('/urgensi', [UrgensiController::class, 'store']);
-        Route::put('/urgensi/{id}', [UrgensiController::class, 'update']);
-        Route::delete('/urgensi/{id}', [UrgensiController::class, 'destroy']);
+        Route::middleware(API_ROLE_ADMIN_DINKES)->group(function () {
+            Route::post('/', [UrgensiController::class, API_ACTION_STORE]);
+            Route::put(API_ROUTE_ID, [UrgensiController::class, API_ACTION_UPDATE]);
+            Route::delete(API_ROUTE_ID, [UrgensiController::class, API_ACTION_DESTROY]);
+        });
     });
-});
 
-/*
-|--------------------------------------------------------------------------
-| PBI-12: Rekomendasi & Pencocokan Distribusi Obat
-|--------------------------------------------------------------------------
-*/
-Route::middleware('auth')->group(function () {
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-12: Rekomendasi & Pencocokan Distribusi Obat
+    |--------------------------------------------------------------------------
+    */
     Route::middleware('role:admin,dinkes,faskes')->group(function () {
         Route::get('/rekomendasi-distribusi', [RekomendasiController::class, 'rekomendasiDistribusi']);
         Route::get('/permintaan/{id}/rekomendasi', [RekomendasiController::class, 'forPermintaan']);
     });
 
-    Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
-        Route::get('/rekomendasi', [RekomendasiController::class, 'index']);
-        Route::get('/rekomendasi/{id}', [RekomendasiController::class, 'show']);
-        Route::patch('/rekomendasi/{id}/status', [RekomendasiController::class, 'updateStatus']);
+    Route::prefix('rekomendasi')->group(function () {
+        Route::middleware(API_ROLE_ALL)->group(function () {
+            Route::get('/', [RekomendasiController::class, API_ACTION_INDEX]);
+            Route::get(API_ROUTE_ID, [RekomendasiController::class, API_ACTION_SHOW]);
+            Route::patch(API_ROUTE_ID . '/status', [RekomendasiController::class, 'updateStatus']);
+        });
+
+        Route::middleware(API_ROLE_ADMIN_DINKES)->group(function () {
+            Route::post('/', [RekomendasiController::class, API_ACTION_STORE]);
+            Route::put(API_ROUTE_ID, [RekomendasiController::class, API_ACTION_UPDATE]);
+            Route::delete(API_ROUTE_ID, [RekomendasiController::class, API_ACTION_DESTROY]);
+        });
     });
 
-    Route::middleware('role:admin,dinkes')->group(function () {
-        Route::post('/rekomendasi', [RekomendasiController::class, 'store']);
-        Route::put('/rekomendasi/{id}', [RekomendasiController::class, 'update']);
-        Route::delete('/rekomendasi/{id}', [RekomendasiController::class, 'destroy']);
-    });
-});
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-13: Tanggapan / Persetujuan Bantuan (Dzakwan Ahmad Khairy)
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('persetujuan')->group(function () {
+        Route::middleware(API_ROLE_ALL)->group(function () {
+            Route::get('/', [PersetujuanController::class, API_ACTION_INDEX]);
+            Route::get(API_ROUTE_ID, [PersetujuanController::class, API_ACTION_SHOW]);
+        });
 
-/*
-|--------------------------------------------------------------------------
-| PBI-13: Tanggapan / Persetujuan Bantuan (Dzakwan Ahmad Khairy)
-|--------------------------------------------------------------------------
-*/
-Route::middleware('auth')->group(function () {
-    Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
-        Route::get('/persetujuan', [PersetujuanController::class, 'index']);
-        Route::get('/persetujuan/{id}', [PersetujuanController::class, 'show']);
-    });
-
-    Route::middleware('role:faskes,penyedia')->group(function () {
-        Route::post('/persetujuan', [PersetujuanController::class, 'store']);
-        Route::put('/persetujuan/{id}', [PersetujuanController::class, 'update']);
-        Route::delete('/persetujuan/{id}', [PersetujuanController::class, 'destroy']);
-    });
-});
-
-/*
-|--------------------------------------------------------------------------
-| PBI-14: Data Kendaraan / Kurir Internal (Dzakwan Ahmad Khairy)
-|--------------------------------------------------------------------------
-*/
-Route::middleware('auth')->group(function () {
-    Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
-        Route::get('/kurir', [KurirController::class, 'index']);
-        Route::get('/kurir/{id}', [KurirController::class, 'show']);
+        Route::middleware(API_ROLE_FASKES_PENYEDIA)->group(function () {
+            Route::post('/', [PersetujuanController::class, API_ACTION_STORE]);
+            Route::put(API_ROUTE_ID, [PersetujuanController::class, API_ACTION_UPDATE]);
+            Route::delete(API_ROUTE_ID, [PersetujuanController::class, API_ACTION_DESTROY]);
+        });
     });
 
-    Route::middleware('role:penyedia,faskes')->group(function () {
-        Route::post('/kurir', [KurirController::class, 'store']);
-        Route::put('/kurir/{id}', [KurirController::class, 'update']);
-        Route::delete('/kurir/{id}', [KurirController::class, 'destroy']);
-    });
-});
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-14: Data Kendaraan / Kurir Internal (Dzakwan Ahmad Khairy)
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('kurir')->group(function () {
+        Route::middleware(API_ROLE_ALL)->group(function () {
+            Route::get('/', [KurirController::class, API_ACTION_INDEX]);
+            Route::get(API_ROUTE_ID, [KurirController::class, API_ACTION_SHOW]);
+        });
 
-/*
-|--------------------------------------------------------------------------
-| PBI-15: Surat Jalan / Pengiriman (Dzakwan Ahmad Khairy)
-|--------------------------------------------------------------------------
-*/
-Route::middleware('auth')->group(function () {
-    Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
-        Route::get('/pengiriman', [PengirimanController::class, 'index']);
-        Route::get('/pengiriman/{id}', [PengirimanController::class, 'show']);
-        Route::patch('/pengiriman/{id}/terima', [PengirimanController::class, 'confirmReceipt']);
-    });
-
-    Route::middleware('role:penyedia,faskes')->group(function () {
-        Route::post('/pengiriman', [PengirimanController::class, 'store']);
-        Route::put('/pengiriman/{id}', [PengirimanController::class, 'update']);
-        Route::delete('/pengiriman/{id}', [PengirimanController::class, 'destroy']);
-    });
-});
-
-/*
-|--------------------------------------------------------------------------
-| PBI-20: Pengelolaan Papan Pengumuman Info Darurat (Briantara Pradhipta)
-|--------------------------------------------------------------------------
-| READ  → semua role yang terautentikasi (informasi krisis stok untuk faskes/penyedia)
-| WRITE → hanya admin dan dinkes (F21)
-*/
-Route::middleware('auth')->group(function () {
-    Route::get('/pengumuman', [PengumumanController::class, 'index']);
-    Route::get('/pengumuman/{id}', [PengumumanController::class, 'show']);
-
-    Route::middleware('role:admin,dinkes')->group(function () {
-        Route::post('/pengumuman', [PengumumanController::class, 'store']);
-        Route::put('/pengumuman/{id}', [PengumumanController::class, 'update']);
-        Route::delete('/pengumuman/{id}', [PengumumanController::class, 'destroy']);
-    });
-});
-
-/*
-|--------------------------------------------------------------------------
-| PBI-16 Log Status Pengiriman (Tracking)
-|--------------------------------------------------------------------------
-*/
-
-Route::middleware('auth')->group(function () {
-    Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
-        Route::get('/log-pengiriman', [LogPengirimanController::class, 'index']);
-        Route::get('/log-pengiriman/{id}', [LogPengirimanController::class, 'show']);
+        Route::middleware(API_ROLE_PENYEDIA_FASKES)->group(function () {
+            Route::post('/', [KurirController::class, API_ACTION_STORE]);
+            Route::put(API_ROUTE_ID, [KurirController::class, API_ACTION_UPDATE]);
+            Route::delete(API_ROUTE_ID, [KurirController::class, API_ACTION_DESTROY]);
+        });
     });
 
-    Route::middleware('role:faskes,penyedia')->group(function () {
-        Route::post('/log-pengiriman', [LogPengirimanController::class, 'store']);
-        Route::put('/log-pengiriman/{id}', [LogPengirimanController::class, 'update']);
-        Route::delete('/log-pengiriman/{id}', [LogPengirimanController::class, 'destroy']);
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-15: Surat Jalan / Pengiriman (Dzakwan Ahmad Khairy)
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('pengiriman')->group(function () {
+        Route::middleware(API_ROLE_ALL)->group(function () {
+            Route::get('/', [PengirimanController::class, API_ACTION_INDEX]);
+            Route::get(API_ROUTE_ID, [PengirimanController::class, API_ACTION_SHOW]);
+            Route::patch(API_ROUTE_ID . '/terima', [PengirimanController::class, 'confirmReceipt']);
+        });
+
+        Route::middleware(API_ROLE_PENYEDIA_FASKES)->group(function () {
+            Route::post('/', [PengirimanController::class, API_ACTION_STORE]);
+            Route::put(API_ROUTE_ID, [PengirimanController::class, API_ACTION_UPDATE]);
+            Route::delete(API_ROUTE_ID, [PengirimanController::class, API_ACTION_DESTROY]);
+        });
     });
-});
 
-/*
-|--------------------------------------------------------------------------
-| PBI-06: Pengelolaan Inventaris / Stok Obat Internal (F7)
-|--------------------------------------------------------------------------
-| READ  → semua role yang terautentikasi (faskes & penyedia milik sendiri; admin/dinkes semua)
-| WRITE → faskes dan penyedia
-*/
-Route::middleware('auth')->group(function () {
-    Route::get('/stok', [StokController::class, 'index']);
-    Route::get('/stok/{id}', [StokController::class, 'show']);
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-20: Pengelolaan Papan Pengumuman Info Darurat (Briantara Pradhipta)
+    |--------------------------------------------------------------------------
+    | READ  → semua role yang terautentikasi (informasi krisis stok untuk faskes/penyedia)
+    | WRITE → hanya admin dan dinkes (F21)
+    */
+    Route::prefix('pengumuman')->group(function () {
+        Route::get('/', [PengumumanController::class, API_ACTION_INDEX]);
+        Route::get(API_ROUTE_ID, [PengumumanController::class, API_ACTION_SHOW]);
 
-    Route::middleware('role:faskes,penyedia')->group(function () {
-        Route::post('/stok', [StokController::class, 'store']);
-        Route::put('/stok/{id}', [StokController::class, 'update']);
-        Route::delete('/stok/{id}', [StokController::class, 'destroy']);
+        Route::middleware(API_ROLE_ADMIN_DINKES)->group(function () {
+            Route::post('/', [PengumumanController::class, API_ACTION_STORE]);
+            Route::put(API_ROUTE_ID, [PengumumanController::class, API_ACTION_UPDATE]);
+            Route::delete(API_ROUTE_ID, [PengumumanController::class, API_ACTION_DESTROY]);
+        });
     });
-});
 
-/*
-|--------------------------------------------------------------------------
-| PBI-19: Manajemen Arsip Laporan Dinkes (Briantara Pradhipta)
-|--------------------------------------------------------------------------
-| Sesuai F20: hanya dinkes dan admin yang dapat mengelola arsip laporan.
-*/
-Route::middleware(['auth', 'role:admin,dinkes'])->group(function () {
-    Route::get('/arsip', [ArsipLaporanController::class, 'index']);
-    Route::post('/arsip', [ArsipLaporanController::class, 'store']);
-    Route::get('/arsip/{id}', [ArsipLaporanController::class, 'show']);
-    Route::put('/arsip/{id}', [ArsipLaporanController::class, 'update']);
-    Route::delete('/arsip/{id}', [ArsipLaporanController::class, 'destroy']);
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-16 Log Status Pengiriman (Tracking)
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('log-pengiriman')->group(function () {
+        Route::middleware(API_ROLE_ALL)->group(function () {
+            Route::get('/', [LogPengirimanController::class, API_ACTION_INDEX]);
+            Route::get(API_ROUTE_ID, [LogPengirimanController::class, API_ACTION_SHOW]);
+        });
+
+        Route::middleware(API_ROLE_FASKES_PENYEDIA)->group(function () {
+            Route::post('/', [LogPengirimanController::class, API_ACTION_STORE]);
+            Route::put(API_ROUTE_ID, [LogPengirimanController::class, API_ACTION_UPDATE]);
+            Route::delete(API_ROUTE_ID, [LogPengirimanController::class, API_ACTION_DESTROY]);
+        });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-06: Pengelolaan Inventaris / Stok Obat Internal (F7)
+    |--------------------------------------------------------------------------
+    | READ  → semua role yang terautentikasi (faskes & penyedia milik sendiri; admin/dinkes semua)
+    | WRITE → faskes dan penyedia
+    */
+    Route::prefix('stok')->group(function () {
+        Route::get('/', [StokController::class, API_ACTION_INDEX]);
+        Route::get(API_ROUTE_ID, [StokController::class, API_ACTION_SHOW]);
+
+        Route::middleware(API_ROLE_FASKES_PENYEDIA)->group(function () {
+            Route::post('/', [StokController::class, API_ACTION_STORE]);
+            Route::put(API_ROUTE_ID, [StokController::class, API_ACTION_UPDATE]);
+            Route::delete(API_ROUTE_ID, [StokController::class, API_ACTION_DESTROY]);
+        });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-19: Manajemen Arsip Laporan Dinkes (Briantara Pradhipta)
+    |--------------------------------------------------------------------------
+    | Sesuai F20: hanya dinkes dan admin yang dapat mengelola arsip laporan.
+    */
+    Route::prefix('arsip')->middleware(API_ROLE_ADMIN_DINKES)->group(function () {
+        Route::get('/', [ArsipLaporanController::class, API_ACTION_INDEX]);
+        Route::post('/', [ArsipLaporanController::class, API_ACTION_STORE]);
+        Route::get(API_ROUTE_ID, [ArsipLaporanController::class, API_ACTION_SHOW]);
+        Route::put(API_ROUTE_ID, [ArsipLaporanController::class, API_ACTION_UPDATE]);
+        Route::delete(API_ROUTE_ID, [ArsipLaporanController::class, API_ACTION_DESTROY]);
+    });
 });
