@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\StokController;
 use App\Http\Controllers\Api\UrgensiController;
 use App\Http\Controllers\Api\WilayahController;
 use App\Http\Controllers\Api\BeritaAcaraController;
+use App\Http\Controllers\Api\LaporanObatBermasalahController;
 use App\Http\Controllers\Api\LogPengirimanController;
 use Illuminate\Support\Facades\Route;
 
@@ -284,6 +285,35 @@ Route::middleware('auth')->group(function () {
         Route::patch('/berita-acara/{id}/finalkan', [BeritaAcaraController::class, 'finalkan'])
             ->whereNumber('id');
         Route::delete('/berita-acara/{id}', [BeritaAcaraController::class, 'destroy'])
+            ->whereNumber('id');
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
+| PBI-18: Pelaporan Obat Bermasalah dan Retur (KEL-32)
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth')->group(function () {
+    Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
+        Route::get('/laporan-obat-bermasalah', [LaporanObatBermasalahController::class, 'index']);
+        Route::get('/laporan-obat-bermasalah/berita-acara-siap', [LaporanObatBermasalahController::class, 'beritaAcaraSiap']);
+        Route::get('/laporan-obat-bermasalah/{id}', [LaporanObatBermasalahController::class, 'show'])
+            ->whereNumber('id');
+        Route::get('/laporan-obat-bermasalah/{id}/foto', [LaporanObatBermasalahController::class, 'foto'])
+            ->whereNumber('id');
+    });
+
+    Route::middleware('role:faskes')->group(function () {
+        Route::post('/laporan-obat-bermasalah', [LaporanObatBermasalahController::class, 'store']);
+        Route::put('/laporan-obat-bermasalah/{id}', [LaporanObatBermasalahController::class, 'update'])
+            ->whereNumber('id');
+        Route::delete('/laporan-obat-bermasalah/{id}', [LaporanObatBermasalahController::class, 'destroy'])
+            ->whereNumber('id');
+    });
+
+    Route::middleware('role:penyedia,dinkes,admin')->group(function () {
+        Route::patch('/laporan-obat-bermasalah/{id}/tanggapi', [LaporanObatBermasalahController::class, 'tanggapi'])
             ->whereNumber('id');
     });
 });

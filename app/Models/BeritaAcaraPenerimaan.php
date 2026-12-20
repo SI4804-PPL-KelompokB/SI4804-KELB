@@ -68,6 +68,11 @@ class BeritaAcaraPenerimaan extends Model
         return $this->hasMany(BeritaAcaraPenerimaanItem::class, 'berita_acara_id');
     }
 
+    public function laporanBermasalah(): HasMany
+    {
+        return $this->hasMany(LaporanObatBermasalah::class, 'berita_acara_id');
+    }
+
     // ── Accessor & Helper ────────────────────────────────────────
 
     public function getStatusLabelAttribute(): string

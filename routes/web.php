@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\AuthenticatedRouteController;
 use App\Http\Controllers\GuestController;
+use App\Http\Controllers\LaporanObatBermasalahController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -40,4 +41,20 @@ Route::middleware('guest')->group(function () {
 });
 
 // Rute Terotentikasi
-Route::middleware('auth')->group(fn () => AuthenticatedRouteController::register());
+Route::middleware('auth')->group(function () {
+    AuthenticatedRouteController::register();
+
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-18: Pelaporan Obat Bermasalah dan Retur (KEL-32)
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
+        Route::get('/laporan-obat-bermasalah', [LaporanObatBermasalahController::class, 'index'])
+            ->name('laporan-bermasalah.index');
+
+        Route::get('/laporan-obat-bermasalah/{id}', [LaporanObatBermasalahController::class, 'show'])
+            ->whereNumber('id')
+            ->name('laporan-bermasalah.show');
+    });
+});
