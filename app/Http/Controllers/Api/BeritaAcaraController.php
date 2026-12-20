@@ -34,6 +34,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class BeritaAcaraController extends Controller
 {
+    private const DATETIME_FORMAT = 'Y-m-d H:i:s';
+
     /** @var array<int, ?Permintaan> */
     private array $permintaanCache = [];
 
@@ -584,8 +586,8 @@ class BeritaAcaraController extends Controller
             'id' => $pengiriman->id,
             'no_surat_jalan' => $pengiriman->no_surat_jalan,
             'status_pengiriman' => $pengiriman->status,
-            'tgl_kirim' => $pengiriman->tgl_kirim?->format('Y-m-d H:i:s'),
-            'estimasi_tiba' => $pengiriman->estimasi_tiba?->format('Y-m-d H:i:s'),
+            'tgl_kirim' => $pengiriman->tgl_kirim?->format(self::DATETIME_FORMAT),
+            'estimasi_tiba' => $pengiriman->estimasi_tiba?->format(self::DATETIME_FORMAT),
             'dari' => $pengiriman->persetujuan?->rekomendasi?->penyediaFaskes?->nama_faskes,
             'menuju' => $permintaan?->faskes?->nama_faskes,
             'kurir' => $kurir ? [
@@ -607,10 +609,10 @@ class BeritaAcaraController extends Controller
             'id' => $bap->id,
             'pengiriman_id' => $bap->pengiriman_id,
             'no_berita_acara' => $bap->no_berita_acara,
-            'tgl_penerimaan' => $bap->tgl_penerimaan?->format('Y-m-d H:i:s'),
+            'tgl_penerimaan' => $bap->tgl_penerimaan?->format(self::DATETIME_FORMAT),
             'status' => $bap->status,
             'status_label' => $bap->status_label,
-            'finalized_at' => $bap->finalized_at?->format('Y-m-d H:i:s'),
+            'finalized_at' => $bap->finalized_at?->format(self::DATETIME_FORMAT),
             'catatan' => $bap->catatan,
             'lampiran' => $bap->lampiran_path ? [
                 'nama' => $bap->lampiran_nama ?: basename($bap->lampiran_path),
@@ -647,8 +649,8 @@ class BeritaAcaraController extends Controller
                 'boleh_hapus' => $bolehKelola && $bap->isDraft(),
                 'boleh_lapor_bermasalah' => $bolehKelola && $bap->isFinal(),
             ],
-            'created_at' => $bap->created_at?->format('Y-m-d H:i:s'),
-            'updated_at' => $bap->updated_at?->format('Y-m-d H:i:s'),
+            'created_at' => $bap->created_at?->format(self::DATETIME_FORMAT),
+            'updated_at' => $bap->updated_at?->format(self::DATETIME_FORMAT),
         ];
     }
 
