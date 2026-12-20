@@ -39,6 +39,13 @@
                 >
                     Cetak Dokumen
                 </button>
+                <a
+                    id="btn-lapor-bermasalah"
+                    href="{{ route('laporan-bermasalah.index') }}"
+                    class="hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold transition"
+                >
+                    Laporkan Obat Bermasalah
+                </a>
             </div>
         </div>
     </div>
@@ -473,6 +480,13 @@
         $('print-ttd-petugas').textContent = (bap && bap.dibuat_oleh) ? bap.dibuat_oleh.name : 'Nama & Tanda Tangan';
 
         // Kontrol tombol
+        const btnLapor = $('btn-lapor-bermasalah');
+        if (bap && bap.izin && bap.izin.boleh_lapor_bermasalah) {
+            btnLapor.href = @json(route('laporan-bermasalah.index')) + '?berita_acara_id=' + bap.id;
+            btnLapor.classList.remove('hidden');
+        } else {
+            btnLapor.classList.add('hidden');
+        }
         $('btn-tambah-baris').classList.toggle('hidden', !isEditable);
         $('th-aksi').classList.toggle('hidden', !isEditable);
         $('panel-aksi').classList.toggle('hidden', !isEditable);

@@ -23,6 +23,7 @@ use App\Http\Controllers\StokController;
 use App\Http\Controllers\UrgensiController;
 use App\Http\Controllers\WilayahController;
 use App\Http\Controllers\BeritaAcaraController;
+use App\Http\Controllers\LaporanObatBermasalahController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\GuestController;
 use Illuminate\Support\Facades\Route;
@@ -299,6 +300,21 @@ Route::middleware('auth')->group(function () {
         Route::get('/berita-acara/{id}', [BeritaAcaraController::class, 'show'])
             ->whereNumber('id')
             ->name('berita-acara.show');
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-18: Pelaporan Obat Bermasalah dan Retur (KEL-32)
+    |--------------------------------------------------------------------------
+    */
+
+    Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
+        Route::get('/laporan-obat-bermasalah', [LaporanObatBermasalahController::class, 'index'])
+            ->name('laporan-bermasalah.index');
+
+        Route::get('/laporan-obat-bermasalah/{id}', [LaporanObatBermasalahController::class, 'show'])
+            ->whereNumber('id')
+            ->name('laporan-bermasalah.show');
     });
 
     /*

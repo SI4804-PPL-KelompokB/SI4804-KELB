@@ -645,6 +645,7 @@ class BeritaAcaraController extends Controller
                 'boleh_ubah' => $bolehKelola && $bap->isDraft(),
                 'boleh_finalkan' => $bolehKelola && $bap->isDraft(),
                 'boleh_hapus' => $bolehKelola && $bap->isDraft(),
+                'boleh_lapor_bermasalah' => $bolehKelola && $bap->isFinal(),
             ],
             'created_at' => $bap->created_at?->format('Y-m-d H:i:s'),
             'updated_at' => $bap->updated_at?->format('Y-m-d H:i:s'),
