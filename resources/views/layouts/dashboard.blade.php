@@ -112,7 +112,7 @@
         }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex {{ request()->routeIs('pengiriman.show') ? 'print-surat-jalan-page' : '' }}">
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex {{ request()->routeIs('pengiriman.show', 'berita-acara.pengiriman', 'berita-acara.show') ? 'print-surat-jalan-page' : '' }}">
 @php
     $authUser = auth()->user();
     $userRole = strtolower($authUser->role ?? '');
@@ -264,6 +264,18 @@
             'route'  => 'pengiriman.index',
             'active' => request()->routeIs('pengiriman.*'),
             'icon'   => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />',
+        ];
+        $navItems[] = [
+            'label'  => 'Berita Acara Penerimaan',
+            'route'  => 'berita-acara.index',
+            'active' => request()->routeIs('berita-acara.*'),
+            'icon'   => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />',
+        ];
+        $navItems[] = [
+            'label'  => 'Obat Bermasalah & Retur',
+            'route'  => 'laporan-bermasalah.index',
+            'active' => request()->routeIs('laporan-bermasalah.*'),
+            'icon'   => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />',
         ];
     }
 @endphp

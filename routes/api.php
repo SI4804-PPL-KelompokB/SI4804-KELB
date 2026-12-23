@@ -16,6 +16,8 @@ use App\Http\Controllers\Api\RekomendasiController;
 use App\Http\Controllers\Api\StokController;
 use App\Http\Controllers\Api\UrgensiController;
 use App\Http\Controllers\Api\WilayahController;
+use App\Http\Controllers\Api\BeritaAcaraController;
+use App\Http\Controllers\Api\LaporanObatBermasalahController;
 use App\Http\Controllers\Api\LogPengirimanController;
 use Illuminate\Support\Facades\Route;
 
@@ -34,6 +36,7 @@ if (! defined('API_ROUTE_ID')) {
     define('API_ROUTE_ITEMS', '/{id}/items');
     define('API_ROUTE_ITEM_DETAIL', '/items/{item_id}');
     define('API_ROLE_ADMIN_DINKES', 'role:admin,dinkes');
+    define('API_ROLE_FASKES', 'role:faskes');
     define('API_ROLE_FASKES_PENYEDIA', 'role:faskes,penyedia');
     define('API_ROLE_PENYEDIA_FASKES', 'role:penyedia,faskes');
     define('API_ROLE_ALL', 'role:admin,dinkes,faskes,penyedia');
@@ -98,7 +101,7 @@ Route::middleware('auth')->group(function () {
             Route::get(API_ROUTE_ITEMS, [PermintaanItemController::class, API_ACTION_INDEX]);
         });
 
-        Route::middleware('role:faskes')->group(function () {
+        Route::middleware(API_ROLE_FASKES)->group(function () {
             Route::post('/', [PermintaanController::class, API_ACTION_STORE]);
             Route::put(API_ROUTE_ID, [PermintaanController::class, API_ACTION_UPDATE]);
             Route::delete(API_ROUTE_ID, [PermintaanController::class, API_ACTION_DESTROY]);
@@ -272,6 +275,62 @@ Route::middleware('auth')->group(function () {
             Route::post('/', [LogPengirimanController::class, API_ACTION_STORE]);
             Route::put(API_ROUTE_ID, [LogPengirimanController::class, API_ACTION_UPDATE]);
             Route::delete(API_ROUTE_ID, [LogPengirimanController::class, API_ACTION_DESTROY]);
+        });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-17: Berita Acara Penerimaan Obat (KEL-31)
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('berita-acara')->group(function () {
+        Route::middleware(API_ROLE_ALL)->group(function () {
+            Route::get('/', [BeritaAcaraController::class, API_ACTION_INDEX]);
+            Route::get('/pengiriman/{pengiriman_id}', [BeritaAcaraController::class, 'byPengiriman'])
+                ->whereNumber('pengiriman_id');
+            Route::get(API_ROUTE_ID, [BeritaAcaraController::class, API_ACTION_SHOW])
+                ->whereNumber('id');
+            Route::get(API_ROUTE_ID . '/lampiran', [BeritaAcaraController::class, 'lampiran'])
+                ->whereNumber('id');
+        });
+
+        Route::middleware(API_ROLE_FASKES)->group(function () {
+            Route::post('/', [BeritaAcaraController::class, API_ACTION_STORE]);
+            Route::put(API_ROUTE_ID, [BeritaAcaraController::class, API_ACTION_UPDATE])
+                ->whereNumber('id');
+            Route::patch(API_ROUTE_ID . '/finalkan', [BeritaAcaraController::class, 'finalkan'])
+                ->whereNumber('id');
+            Route::delete(API_ROUTE_ID, [BeritaAcaraController::class, API_ACTION_DESTROY])
+                ->whereNumber('id');
+        });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | PBI-18: Pelaporan Obat Bermasalah dan Retur (KEL-32)
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('laporan-obat-bermasalah')->group(function () {
+        Route::middleware(API_ROLE_ALL)->group(function () {
+            Route::get('/', [LaporanObatBermasalahController::class, API_ACTION_INDEX]);
+            Route::get('/berita-acara-siap', [LaporanObatBermasalahController::class, 'beritaAcaraSiap']);
+            Route::get(API_ROUTE_ID, [LaporanObatBermasalahController::class, API_ACTION_SHOW])
+                ->whereNumber('id');
+            Route::get(API_ROUTE_ID . '/foto', [LaporanObatBermasalahController::class, 'foto'])
+                ->whereNumber('id');
+        });
+
+        Route::middleware(API_ROLE_FASKES)->group(function () {
+            Route::post('/', [LaporanObatBermasalahController::class, API_ACTION_STORE]);
+            Route::put(API_ROUTE_ID, [LaporanObatBermasalahController::class, API_ACTION_UPDATE])
+                ->whereNumber('id');
+            Route::delete(API_ROUTE_ID, [LaporanObatBermasalahController::class, API_ACTION_DESTROY])
+                ->whereNumber('id');
+        });
+
+        Route::middleware('role:penyedia,dinkes,admin')->group(function () {
+            Route::patch(API_ROUTE_ID . '/tanggapi', [LaporanObatBermasalahController::class, 'tanggapi'])
+                ->whereNumber('id');
         });
     });
 

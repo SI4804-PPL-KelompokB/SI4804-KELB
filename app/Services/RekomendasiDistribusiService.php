@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 
 class RekomendasiDistribusiService
 {
-    public function cariKandidatUntukPermintaan(Permintaan $permintaan): array
+       public function cariKandidatUntukPermintaan(Permintaan $permintaan): array
     {
         $permintaan->loadMissing([
             'faskes.wilayah',
@@ -29,12 +29,42 @@ class RekomendasiDistribusiService
             return [];
         }
 
+        $surplusItems = $this->ambilSurplusItems($permintaan, $requestedItems, $today);
+
+        $existingRecommendedIds = Rekomendasi::where('permintaan_id', $permintaan->id)
+            ->pluck('penyedia_faskes_id')
+            ->all();
+
+        $kandidatList = [];
+
+        foreach ($surplusItems as $surplus) {
+            $kandidat = $this->bentukKandidat(
+                $permintaan,
+                $pemintaFaskes,
+                $requestedItems,
+                $surplus,
+                $existingRecommendedIds,
+                $today
+            );
+
+            if ($kandidat !== null) {
+                $kandidatList[] = $kandidat;
+            }
+        }
+
+        $this->urutkanKandidat($kandidatList);
+
+        return $kandidatList;
+    }
+
+    private function ambilSurplusItems(Permintaan $permintaan, $requestedItems, Carbon $today)
+    {
         $requestedNames = $requestedItems
             ->map(fn (PermintaanItem $item) => mb_strtolower(trim($item->nama_obat)))
             ->unique()
             ->values();
 
-        $surplusItems = PenawaranItem::with([
+        return PenawaranItem::with([
             'penawaran.faskes.wilayah',
             'obat.kategori',
             'stok',
@@ -54,94 +84,109 @@ class RekomendasiDistribusiService
             })
             ->orderBy('tgl_kadaluwarsa', 'asc')
             ->get();
+    }
 
-        $existingRecommendedIds = Rekomendasi::where('permintaan_id', $permintaan->id)
-            ->pluck('penyedia_faskes_id')
-            ->all();
+    private function bentukKandidat(
+        Permintaan $permintaan,
+        $pemintaFaskes,
+        $requestedItems,
+        PenawaranItem $surplus,
+        array $existingRecommendedIds,
+        Carbon $today
+    ): ?array {
+        $stok = $surplus->stok;
 
-        $kandidatList = [];
-
-        foreach ($surplusItems as $surplus) {
-            $stok = $surplus->stok;
-            $batchSudahDirekomendasikan = $stok && PenawaranItem::where('stok_id', $stok->id)
-                ->whereHas('rekomendasi', function ($query) {
-                    $query->where('status', '!=', Rekomendasi::STATUS_DITOLAK);
-                })->exists();
-
-            $totalDitawarkan = $stok ? PenawaranItem::query()
-                ->join('penawaran', 'penawaran.id', '=', 'penawaran_item.penawaran_id')
-                ->where('penawaran_item.stok_id', $stok->id)
-                ->where('penawaran.status', Penawaran::STATUS_TERSEDIA)
-                ->sum('penawaran_item.jumlah') : 0;
-
-            if (
-                ! $stok
-                || $totalDitawarkan > $stok->jumlah
-                || $batchSudahDirekomendasikan
-                || $stok->jumlah < $surplus->jumlah
-                || $stok->obat_id !== $surplus->obat_id
-                || $stok->tgl_kadaluwarsa?->toDateString() !== $surplus->tgl_kadaluwarsa?->toDateString()
-                || $stok->isExpired()
-            ) {
-                continue;
-            }
-
-            $penyediaFaskes = $surplus->penawaran?->faskes;
-            $obat = $surplus->obat;
-
-            if (! $penyediaFaskes || ! $obat) {
-                continue;
-            }
-
-            $matchedItem = $requestedItems->first(function (PermintaanItem $reqItem) use ($obat) {
-                return mb_strtolower(trim($reqItem->nama_obat)) === mb_strtolower(trim($obat->nama_obat));
-            });
-
-            if (! $matchedItem) {
-                continue;
-            }
-
-            if ($surplus->jumlah < $matchedItem->qty) {
-                continue;
-            }
-
-            $rincianSkor = $this->hitungSkor(
-                $permintaan,
-                $pemintaFaskes,
-                $penyediaFaskes,
-                $surplus,
-                $matchedItem->qty,
-                $today
-            );
-
-            $sisaHari = (int) $today->diffInDays(Carbon::parse($surplus->tgl_kadaluwarsa)->startOfDay(), false);
-
-            $kandidatList[] = [
-                'penawaran_item_id' => $surplus->id,
-                'penawaran_id' => $surplus->penawaran_id,
-                'penyedia_faskes_id' => $penyediaFaskes->id,
-                'nama_faskes' => $penyediaFaskes->nama_faskes,
-                'jenis_faskes' => $penyediaFaskes->jenis,
-                'kota' => $penyediaFaskes->kota,
-                'wilayah_id' => $penyediaFaskes->wilayah_id,
-                'nama_wilayah' => $penyediaFaskes->wilayah?->nama_wilayah ?? '-',
-                'satu_wilayah' => $pemintaFaskes->wilayah_id !== null
-                    && $penyediaFaskes->wilayah_id === $pemintaFaskes->wilayah_id,
-                'obat_id' => $obat->id,
-                'nama_obat' => $obat->nama_obat,
-                'satuan' => $obat->satuan,
-                'kategori' => $obat->kategori?->name ?? '-',
-                'qty_diminta' => $matchedItem->qty,
-                'jumlah_tersedia' => min($surplus->jumlah, $stok->jumlah),
-                'stok_id' => $stok->id,
-                'tgl_kadaluwarsa' => Carbon::parse($surplus->tgl_kadaluwarsa)->toDateString(),
-                'sisa_hari_kadaluwarsa' => $sisaHari,
-                'sudah_direkomendasikan' => in_array($penyediaFaskes->id, $existingRecommendedIds, true),
-                'skor_kecocokan' => $rincianSkor['total'],
-                'rincian_skor' => $rincianSkor,
-            ];
+        if (! $this->stokLayak($stok, $surplus)) {
+            return null;
         }
 
+        $penyediaFaskes = $surplus->penawaran?->faskes;
+        $obat = $surplus->obat;
+
+        if (! $penyediaFaskes || ! $obat) {
+            return null;
+        }
+
+        $matchedItem = $requestedItems->first(
+            fn (PermintaanItem $reqItem) => mb_strtolower(trim($reqItem->nama_obat)) === mb_strtolower(trim($obat->nama_obat))
+        );
+
+        if (! $matchedItem || $surplus->jumlah < $matchedItem->qty) {
+            return null;
+        }
+
+        $rincianSkor = $this->hitungSkor(
+            $permintaan,
+            $pemintaFaskes,
+            $penyediaFaskes,
+            $surplus,
+            $matchedItem->qty,
+            $today
+        );
+
+        $sisaHari = (int) $today->diffInDays(Carbon::parse($surplus->tgl_kadaluwarsa)->startOfDay(), false);
+        $satuWilayah = $pemintaFaskes->wilayah_id !== null
+            && $penyediaFaskes->wilayah_id === $pemintaFaskes->wilayah_id;
+
+        return [
+            'penawaran_item_id' => $surplus->id,
+            'penawaran_id' => $surplus->penawaran_id,
+            'penyedia_faskes_id' => $penyediaFaskes->id,
+            'nama_faskes' => $penyediaFaskes->nama_faskes,
+            'jenis_faskes' => $penyediaFaskes->jenis,
+            'kota' => $penyediaFaskes->kota,
+            'wilayah_id' => $penyediaFaskes->wilayah_id,
+            'nama_wilayah' => $penyediaFaskes->wilayah?->nama_wilayah ?? '-',
+            'satu_wilayah' => $satuWilayah,
+            'obat_id' => $obat->id,
+            'nama_obat' => $obat->nama_obat,
+            'satuan' => $obat->satuan,
+            'kategori' => $obat->kategori?->name ?? '-',
+            'qty_diminta' => $matchedItem->qty,
+            'jumlah_tersedia' => min($surplus->jumlah, $stok->jumlah),
+            'stok_id' => $stok->id,
+            'tgl_kadaluwarsa' => Carbon::parse($surplus->tgl_kadaluwarsa)->toDateString(),
+            'sisa_hari_kadaluwarsa' => $sisaHari,
+            'sudah_direkomendasikan' => in_array($penyediaFaskes->id, $existingRecommendedIds, true),
+            'skor_kecocokan' => $rincianSkor['total'],
+            'rincian_skor' => $rincianSkor,
+        ];
+    }
+
+    private function stokLayak($stok, PenawaranItem $surplus): bool
+    {
+        if (! $stok || $stok->isExpired()) {
+            return false;
+        }
+
+        if ($stok->jumlah < $surplus->jumlah || $stok->obat_id !== $surplus->obat_id) {
+            return false;
+        }
+
+        if ($stok->tgl_kadaluwarsa?->toDateString() !== $surplus->tgl_kadaluwarsa?->toDateString()) {
+            return false;
+        }
+
+        $batchSudahDirekomendasikan = PenawaranItem::where('stok_id', $stok->id)
+            ->whereHas('rekomendasi', function ($query) {
+                $query->where('status', '!=', Rekomendasi::STATUS_DITOLAK);
+            })->exists();
+
+        if ($batchSudahDirekomendasikan) {
+            return false;
+        }
+
+        $totalDitawarkan = PenawaranItem::query()
+            ->join('penawaran', 'penawaran.id', '=', 'penawaran_item.penawaran_id')
+            ->where('penawaran_item.stok_id', $stok->id)
+            ->where('penawaran.status', Penawaran::STATUS_TERSEDIA)
+            ->sum('penawaran_item.jumlah');
+
+        return $totalDitawarkan <= $stok->jumlah;
+    }
+
+    private function urutkanKandidat(array &$kandidatList): void
+    {
         usort($kandidatList, function (array $a, array $b) {
             if ($a['skor_kecocokan'] !== $b['skor_kecocokan']) {
                 return $b['skor_kecocokan'] <=> $a['skor_kecocokan'];
@@ -157,9 +202,8 @@ class RekomendasiDistribusiService
 
             return $b['jumlah_tersedia'] <=> $a['jumlah_tersedia'];
         });
-
-        return $kandidatList;
     }
+
 
     public function hitungSkor(
         Permintaan $permintaan,

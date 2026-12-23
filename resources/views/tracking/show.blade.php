@@ -72,30 +72,35 @@
                 </p>
                 <div class="space-y-3">
                     <div>
-                        <label for="input-waktu" class="block text-[11px] text-slate-400 mb-1">Waktu pembaruan (kosongkan = sekarang)</label>
-                        <input id="input-waktu" type="datetime-local" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <label for="input-waktu" class="block text-[11px] font-semibold text-slate-500 mb-1">Waktu pembaruan (kosongkan = sekarang)</label>
+                        <input id="input-waktu" type="datetime-local" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
                     </div>
                     <div>
-                        <label for="input-keterangan" class="block text-[11px] text-slate-400 mb-1">Keterangan (opsional)</label>
-                        <textarea id="input-keterangan" rows="3" maxlength="500" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+                        <label for="input-keterangan" class="block text-[11px] font-semibold text-slate-500 mb-1">Keterangan (opsional)</label>
+                        <textarea id="input-keterangan" rows="3" maxlength="500" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
                     </div>
-                    <button id="btn-tambah" type="button" class="w-full px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold transition disabled:opacity-60">
+                    <button id="btn-tambah" type="button" class="w-full px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold transition disabled:opacity-60 cursor-pointer">
                         Simpan Status
                     </button>
                 </div>
             </div>
 
-            <!-- Kotak Berita Acara (PBI-17) hanya untuk faskes -->
-            @if ($user->role === 'faskes')
-                <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Berita Acara Penerimaan</h3>
-                    <p id="bap-info" class="text-xs text-slate-500 mb-4">Menunggu barang diterima.</p>
-                    {{-- TODO PBI-17: ganti tombol ini menjadi tautan ke route pembuatan berita acara --}}
-                    <button id="btn-bap" type="button" disabled class="w-full px-5 py-2.5 rounded-xl bg-slate-100 text-slate-400 text-xs sm:text-sm font-semibold cursor-not-allowed">
-                        Buat Berita Acara Penerimaan
-                    </button>
+            <!-- Kotak Berita Acara Penerimaan (PBI-17) -->
+            <div id="panel-bap" class="hidden bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Berita Acara Penerimaan</h3>
+                    <span id="bap-badge" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-semibold"></span>
                 </div>
-            @endif
+                <p id="bap-info" class="text-xs text-slate-500 mb-4">Menunggu barang diterima.</p>
+                <a
+                    id="btn-bap"
+                    href="{{ route('berita-acara.pengiriman', $pengirimanId) }}"
+                    aria-disabled="true"
+                    class="block text-center w-full px-5 py-2.5 rounded-xl bg-slate-100 text-slate-400 text-xs sm:text-sm font-semibold pointer-events-none"
+                >
+                    Buat Berita Acara Penerimaan
+                </a>
+            </div>
         </div>
     </div>
 </div>
@@ -265,16 +270,46 @@
         $('panel-tambah').classList.toggle('hidden', !boleh);
         if (boleh) $('label-berikutnya').textContent = data.status_berikutnya_label;
 
-        // Kotak berita acara (hanya ada di halaman faskes)
-        const bap = $('btn-bap');
+        // Kotak berita acara (PBI-17)
+        const panelBap = $('panel-bap');
+        const btnBap = $('btn-bap');
+        const bapBadge = $('bap-badge');
+        const bap = data.berita_acara;
+        const adalahTujuan = data.izin && data.izin.adalah_faskes_tujuan;
+
         if (bap) {
-            bap.disabled = !data.barang_diterima;
-            bap.className = 'w-full px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold ' + (data.barang_diterima
-                ? 'bg-teal-600 hover:bg-teal-700 text-white'
-                : 'bg-slate-100 text-slate-400 cursor-not-allowed');
-            $('bap-info').textContent = data.barang_diterima
-                ? 'Barang telah diterima. Berita acara dapat dibuat.'
+            panelBap.classList.remove('hidden');
+            bapBadge.classList.remove('hidden');
+            const isFinal = bap.status === 'final';
+            bapBadge.textContent = bap.status_label;
+            bapBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold ' + (isFinal
+                ? 'bg-emerald-100 text-emerald-700'
+                : 'bg-amber-100 text-amber-700');
+            $('bap-info').textContent = 'Dokumen ' + bap.no_berita_acara + (isFinal
+                ? ' telah difinalkan dan terkunci.'
+                : ' masih berstatus draft.');
+            btnBap.textContent = (adalahTujuan && !isFinal)
+                ? 'Lanjutkan / Kelola Berita Acara'
+                : 'Lihat Berita Acara Penerimaan';
+            btnBap.removeAttribute('aria-disabled');
+            btnBap.className = 'block text-center w-full px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition bg-teal-600 hover:bg-teal-700 text-white';
+        } else if (adalahTujuan) {
+            panelBap.classList.remove('hidden');
+            bapBadge.classList.add('hidden');
+            const aktif = Boolean(data.barang_diterima);
+            $('bap-info').textContent = aktif
+                ? 'Barang telah diterima. Berita acara penerimaan dapat dibuat.'
                 : 'Menunggu barang diterima.';
+            btnBap.textContent = 'Buat Berita Acara Penerimaan';
+            if (aktif) {
+                btnBap.removeAttribute('aria-disabled');
+                btnBap.className = 'block text-center w-full px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition bg-teal-600 hover:bg-teal-700 text-white';
+            } else {
+                btnBap.setAttribute('aria-disabled', 'true');
+                btnBap.className = 'block text-center w-full px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-400 pointer-events-none';
+            }
+        } else {
+            panelBap.classList.add('hidden');
         }
     }
 
@@ -315,8 +350,13 @@
             $('edit-' + id).classList.add('hidden');
         } else if (aksi === 'simpan') {
             try {
+                const logAsal = (data.timeline || []).find(function (l) { return String(l.id) === String(id); });
+                const inputWaktu = $('edit-waktu-' + id).value;
+                const waktuKirim = (logAsal && inputWaktu === toInput(logAsal.waktu_update))
+                    ? logAsal.waktu_update
+                    : inputWaktu;
                 await api('PUT', API_URL + '/' + id, {
-                    waktu_update: $('edit-waktu-' + id).value,
+                    waktu_update: waktuKirim,
                     keterangan: $('edit-ket-' + id).value || null,
                 });
                 tampilPesan('Log status pengiriman berhasil diperbarui.', true);
