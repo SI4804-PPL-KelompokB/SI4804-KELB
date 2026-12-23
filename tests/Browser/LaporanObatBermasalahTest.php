@@ -235,7 +235,19 @@ class LaporanObatBermasalahTest extends DuskTestCase
                 ->click('#btn-submit-tanggapi')
                 ->waitForText('Tanggapan dan status penanganan berhasil diperbarui.')
                 ->waitForTextIn('#badge-status', 'Retur Selesai')
-                ->assertMissing('#form-tanggapi:not(.hidden)');
+                ->assertMissing('#form-tanggapi:not(.hidden)')
+                ->assertVisible('#link-bap')
+                ->assertVisible('#link-tracking');
+
+            // 6. Verifikasi tombol navigasi balik "Lacak Pengiriman" & filter status di daftar laporan
+            $browser->click('#link-tracking')
+                ->waitForLocation('/pengiriman/' . $ctx['pengiriman']->id . '/tracking')
+                ->waitForText('Surat Jalan SJ-20261219-0003')
+                ->visit('/laporan-obat-bermasalah')
+                ->waitForText('BAP-20261219-0003')
+                ->select('#filter-status', 'selesai')
+                ->waitForText('Retur Selesai')
+                ->assertSee('BAP-20261219-0003');
         });
     }
 

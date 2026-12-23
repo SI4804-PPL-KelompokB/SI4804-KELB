@@ -150,15 +150,26 @@ class TrackingPengirimanTest extends DuskTestCase
     public function test_penyedia_dan_faskes_dapat_mencatat_alur_tracking_hingga_barang_diterima(): void
     {
         $ctx = $this->seedPengiriman();
-        $url = '/pengiriman/' . $ctx['pengiriman']->id . '/tracking';
+        $pid = $ctx['pengiriman']->id;
+        $url = '/pengiriman/' . $pid . '/tracking';
 
-        $this->browse(function (Browser $browser) use ($ctx, $url) {
-            // 1. Penyedia mencatat 3 tahap awal
+        $this->browse(function (Browser $browser) use ($ctx, $pid, $url) {
+            // 1. Penyedia masuk lewat tombol "Lacak" di Daftar Surat Jalan & cek navigasi 2 arah ke Detail Surat Jalan
             $browser->loginAs($ctx['penyedia'])
-                ->visit($url)
+                ->visit('/pengiriman')
+                ->waitForText('SJ-20261219-0001')
+                ->clickLink('Lacak')
+                ->waitForLocation($url)
                 ->waitForText('Surat Jalan SJ-20261219-0001')
-                ->waitFor('#panel-tambah')
-                ->assertSeeIn('#label-berikutnya', 'Permintaan Disetujui')
+                ->clickLink('Lihat Surat Jalan')
+                ->waitForLocation('/pengiriman/' . $pid)
+                ->waitForText('Lacak Pengiriman')
+                ->clickLink('Lacak Pengiriman')
+                ->waitForLocation($url)
+                ->waitFor('#panel-tambah');
+
+            // 2. Penyedia mencatat 3 tahap awal, mengubah keterangan, dan menghapus lalu mencatat ulang tahap terakhir
+            $browser->assertSeeIn('#label-berikutnya', 'Permintaan Disetujui')
                 ->type('#input-keterangan', 'Disetujui penyedia')
                 ->click('#btn-tambah')
                 ->waitForTextIn('#label-berikutnya', 'Surat Jalan Diterbitkan')
@@ -168,9 +179,29 @@ class TrackingPengirimanTest extends DuskTestCase
                 ->waitForTextIn('#banner-berikutnya', 'Tahap berikutnya: Barang Diterima')
                 ->assertMissing('#panel-tambah:not(.hidden)');
 
-            // 2. Faskes tujuan mencatat tahap "Barang Diterima" sehingga tombol Berita Acara aktif
+            // Ubah keterangan log terakhir (U)
+            $browser->click('#timeline li:nth-child(3) button[data-aksi="ubah"]')
+                ->waitFor('#timeline li:nth-child(3) textarea')
+                ->clear('#timeline li:nth-child(3) textarea')
+                ->type('#timeline li:nth-child(3) textarea', 'Kurir melewati jalur tol')
+                ->click('#timeline li:nth-child(3) button[data-aksi="simpan"]')
+                ->waitForText('Log status pengiriman berhasil diperbarui.')
+                ->waitForText('Kurir melewati jalur tol');
+
+            // Hapus log terakhir (D) lalu catat ulang
+            $browser->click('#timeline li:nth-child(3) button[data-aksi="hapus"]')
+                ->acceptDialog()
+                ->waitForText('Log status pengiriman berhasil dihapus.')
+                ->waitForTextIn('#label-berikutnya', 'Kurir Di Perjalanan')
+                ->click('#btn-tambah')
+                ->waitForTextIn('#banner-berikutnya', 'Tahap berikutnya: Barang Diterima');
+
+            // 3. Faskes tujuan masuk lewat Daftar Surat Jalan -> Lacak -> catat "Barang Diterima" hingga tombol BAP aktif
             $browser->loginAs($ctx['peminta'])
-                ->visit($url)
+                ->visit('/pengiriman')
+                ->waitForText('SJ-20261219-0001')
+                ->clickLink('Lacak')
+                ->waitForLocation($url)
                 ->waitForText('Surat Jalan SJ-20261219-0001')
                 ->assertSeeIn('#bap-info', 'Menunggu barang diterima.')
                 ->waitFor('#panel-tambah')
@@ -178,11 +209,14 @@ class TrackingPengirimanTest extends DuskTestCase
                 ->type('#input-keterangan', 'Diterima di instalasi farmasi')
                 ->click('#btn-tambah')
                 ->waitForText('Seluruh tahap pengiriman telah selesai.')
-                ->assertSeeIn('#bap-info', 'Barang telah diterima. Berita acara penerimaan dapat dibuat.');
+                ->waitForTextIn('#bap-info', 'Barang telah diterima. Berita acara penerimaan dapat dibuat.');
 
-            // 3. Dinkes hanya melihat timeline (panel tambah tidak tampil)
+            // 4. Dinkes masuk lewat Daftar Surat Jalan -> Lacak (mode read-only)
             $browser->loginAs($ctx['dinkes'])
-                ->visit($url)
+                ->visit('/pengiriman')
+                ->waitForText('SJ-20261219-0001')
+                ->clickLink('Lacak')
+                ->waitForLocation($url)
                 ->waitForText('Surat Jalan SJ-20261219-0001')
                 ->assertSee('Barang Diterima')
                 ->assertMissing('#panel-tambah:not(.hidden)');
