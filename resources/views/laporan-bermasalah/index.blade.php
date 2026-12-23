@@ -6,10 +6,10 @@
 <div class="space-y-6">
     <!-- Header -->
     <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-2xs relative overflow-hidden">
-        <div class="absolute inset-y-0 right-0 w-72 bg-gradient-to-l from-amber-50/90 to-transparent pointer-events-none"></div>
+        <div class="absolute inset-y-0 right-0 w-72 bg-gradient-to-l from-teal-50/90 to-transparent pointer-events-none"></div>
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative">
             <div>
-                <div class="text-xs font-semibold uppercase tracking-wider text-amber-600 mb-1">PBI-18 &bull; Penanganan Masalah &amp; Retur</div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-teal-600 mb-1">Penanganan Masalah &amp; Retur</div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Pelaporan Obat Bermasalah &amp; Retur</h1>
                 <p class="text-xs sm:text-sm text-slate-500 mt-1">
                     Laporkan obat rusak, kadaluarsa, atau tidak sesuai dari berita acara final, serta pantau status penanganannya hingga retur selesai.
@@ -45,15 +45,15 @@
             <div id="stat-total" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
         </div>
         <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Belum Ditanggapi</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Belum Ditanggapi</div>
             <div id="stat-dilaporkan" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
         </div>
         <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-sky-600">Ditanggapi / Proses Retur</div>
-            <div id="stat-proses" class="text-2xl font-extrabold text-sky-700 mt-1">0</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ditanggapi / Proses Retur</div>
+            <div id="stat-proses" class="text-2xl font-extrabold text-teal-700 mt-1">0</div>
         </div>
         <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Retur Selesai</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Retur Selesai</div>
             <div id="stat-selesai" class="text-2xl font-extrabold text-emerald-700 mt-1">0</div>
         </div>
     </div>
@@ -233,23 +233,23 @@
 
     function badgeStatus(status, label) {
         const map = {
-            dilaporkan: 'bg-amber-100 text-amber-800',
-            ditanggapi: 'bg-sky-100 text-sky-800',
-            proses_retur: 'bg-indigo-100 text-indigo-800',
-            selesai: 'bg-emerald-100 text-emerald-800',
+            dilaporkan: 'bg-amber-50 text-amber-700 border-amber-200',
+            ditanggapi: 'bg-teal-50 text-teal-700 border-teal-200',
+            proses_retur: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+            selesai: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         };
-        const cls = map[status] || 'bg-slate-100 text-slate-700';
-        return '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold ' + cls + '">' + esc(label) + '</span>';
+        const cls = map[status] || 'bg-slate-50 text-slate-700 border-slate-200';
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ' + cls + '">' + esc(label) + '</span>';
     }
 
     function badgeKategori(kat, label) {
         const map = {
             rusak: 'bg-red-50 text-red-700 border-red-200',
-            kadaluarsa: 'bg-orange-50 text-orange-700 border-orange-200',
-            tidak_sesuai: 'bg-purple-50 text-purple-700 border-purple-200',
+            kadaluarsa: 'bg-amber-50 text-amber-700 border-amber-200',
+            tidak_sesuai: 'bg-indigo-50 text-indigo-700 border-indigo-200',
         };
         const cls = map[kat] || 'bg-slate-50 text-slate-700 border-slate-200';
-        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ' + cls + '">' + esc(label) + '</span>';
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ' + cls + '">' + esc(label) + '</span>';
     }
 
     async function muat() {
@@ -300,12 +300,12 @@
             else if (l.izin && l.izin.boleh_ubah) labelAksi = 'Kelola';
 
             return '<tr class="hover:bg-slate-50/70 transition">' +
-                '<td class="px-5 py-4 align-top">' +
+                '<td class="px-5 py-4 align-top whitespace-nowrap">' +
                     '<div class="font-bold text-slate-900 font-mono">' + esc(l.no_laporan) + '</div>' +
                     '<div class="text-[11px] text-slate-400 mt-0.5">Oleh: ' + esc(l.pelapor ? l.pelapor.name : '-') + '</div>' +
                 '</td>' +
                 '<td class="px-5 py-4 align-top">' +
-                    '<div class="font-semibold text-slate-800 font-mono">' + esc(info.no_berita_acara || '-') + '</div>' +
+                    '<div class="font-semibold text-slate-800 font-mono whitespace-nowrap">' + esc(info.no_berita_acara || '-') + '</div>' +
                     '<div class="text-[11px] text-slate-500 mt-0.5">' + esc(info.dari || '-') + ' &rarr; ' + esc(info.menuju || '-') + '</div>' +
                 '</td>' +
                 '<td class="px-5 py-4 align-top">' +

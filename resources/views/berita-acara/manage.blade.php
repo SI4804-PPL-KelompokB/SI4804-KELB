@@ -35,14 +35,14 @@
                     id="btn-cetak"
                     type="button"
                     onclick="window.print()"
-                    class="hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold transition"
+                    class="hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold transition cursor-pointer"
                 >
                     Cetak Dokumen
                 </button>
                 <a
                     id="btn-lapor-bermasalah"
                     href="{{ route('laporan-bermasalah.index') }}"
-                    class="hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold transition"
+                    class="hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold transition"
                 >
                     Laporkan Obat Bermasalah
                 </a>
@@ -64,11 +64,11 @@
             <div id="sum-diterima" class="text-2xl font-extrabold text-teal-700 mt-1">0</div>
         </div>
         <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Kondisi Baik</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Kondisi Baik</div>
             <div id="sum-baik" class="text-2xl font-extrabold text-emerald-700 mt-1">0</div>
         </div>
         <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-red-500">Kondisi Rusak</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Kondisi Rusak</div>
             <div id="sum-rusak" class="text-2xl font-extrabold text-red-600 mt-1">0</div>
         </div>
     </div>
@@ -532,7 +532,7 @@
                 '</td>' +
                 '<td class="px-2 py-2.5"><input type="text" data-idx="' + idx + '" data-field="catatan" value="' + esc(r.catatan) + '" placeholder="Keterangan (opsional)" class="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"></td>' +
                 '<td class="px-2 py-2.5 text-right whitespace-nowrap print:hidden">' +
-                    '<button type="button" data-aksi="split" data-idx="' + idx + '" class="text-[11px] font-semibold text-amber-700 hover:underline mr-2" title="Tambah baris kondisi Rusak untuk obat yang sama">Split Rusak</button>' +
+                    '<button type="button" data-aksi="split" data-idx="' + idx + '" class="text-[11px] font-semibold text-teal-700 hover:underline mr-2 cursor-pointer" title="Tambah baris kondisi Rusak untuk obat yang sama">Split Rusak</button>' +
                     (rows.length > 1
                         ? '<button type="button" data-aksi="hapus-baris" data-idx="' + idx + '" class="text-[11px] font-semibold text-red-600 hover:underline">Hapus</button>'
                         : '') +
