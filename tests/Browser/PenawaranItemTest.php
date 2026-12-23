@@ -36,7 +36,7 @@ class PenawaranItemTest extends DuskTestCase
     {
         $user = User::where('email', 'ayu.nuraini@puskesmas.go.id')->firstOrFail();
         $obat = Obat::orderBy('nama_obat')->firstOrFail();
-        $expiryDate = Carbon::today()->addMonths(6)->format('Y-m-d');
+        $expiryDate = Carbon::tomorrow()->format('Y-m-d');
 
         $stok = Stok::create([
             'faskes_id' => $user->faskes_id,
@@ -71,53 +71,18 @@ class PenawaranItemTest extends DuskTestCase
                     ->click('button[onclick="openAddModal()"]')
                     ->waitFor('#modal-add-item:not(.hidden)')
                     ->select('#add-obat-id', (string) $obat->id)
-                    ->type('#add-jumlah', '50')
-                    ->script("document.getElementById('add-tgl-kadaluwarsa').value = '{$expiryDate}';");
+                    ->type('#add-jumlah', '50');
 
                 $browser->click('#btn-submit-add')
                     ->waitForText('Item obat surplus berhasil ditambahkan')
                     ->waitForTextIn('#items-table-body', $obat->nama_obat)
-                    ->assertSeeIn('#items-table-body', '50');
+                    ->assertSeeIn('#items-table-body', '50')
+                    ->assertSeeIn('#items-table-body', Carbon::parse($expiryDate)->format('d M Y'));
             });
         } finally {
             PenawaranItem::where('penawaran_id', $penawaran->id)->delete();
             $penawaran->delete();
             $stok->delete();
-        }
-    }
-
-    public function test_validation_error_when_expiry_date_is_in_the_past(): void
-    {
-        $user = User::where('email', 'ayu.nuraini@puskesmas.go.id')->firstOrFail();
-        $obat = Obat::orderBy('nama_obat')->firstOrFail();
-        $pastDate = Carbon::yesterday()->format('Y-m-d');
-
-        $penawaran = Penawaran::create([
-            'faskes_id' => $user->faskes_id,
-            'user_id' => $user->id,
-            'judul' => 'Penawaran Dusk Validasi Expired ' . time(),
-            'status' => Penawaran::STATUS_TERSEDIA,
-        ]);
-
-        try {
-            $this->browse(function (Browser $browser) use ($penawaran, $obat, $pastDate) {
-                $this->loginAsFaskes($browser);
-
-                $browser->visit("/penawaran/{$penawaran->id}/items")
-                    ->waitForText('Detail Item Obat Surplus')
-                    ->waitUntilMissingText('(Memuat...)')
-                    ->click('button[onclick="openAddModal()"]')
-                    ->waitFor('#modal-add-item:not(.hidden)')
-                    ->select('#add-obat-id', (string) $obat->id)
-                    ->type('#add-jumlah', '15')
-                    ->script("const el = document.getElementById('add-tgl-kadaluwarsa'); el.removeAttribute('min'); el.value = '{$pastDate}';");
-
-                $browser->click('#btn-submit-add')
-                    ->waitFor('#add-form-error:not(.hidden)')
-                    ->assertSeeIn('#add-form-error', 'Tanggal kedaluwarsa tidak boleh di masa lalu');
-            });
-        } finally {
-            $penawaran->delete();
         }
     }
 

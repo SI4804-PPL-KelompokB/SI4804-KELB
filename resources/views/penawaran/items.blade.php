@@ -32,7 +32,7 @@
                         Detail Item Obat Surplus
                     </h1>
                     <p class="text-sm text-slate-500 mt-1 max-w-2xl">
-                        Kelola daftar item obat surplus beserta jumlah dan tanggal kedaluwarsa pada dokumen penawaran ini.
+                        Kelola item obat surplus berdasarkan stok fisik fasilitas. Tanggal kedaluwarsa mengikuti batch stok secara otomatis.
                         Hanya item dengan tanggal kedaluwarsa yang masih valid yang dapat ditambahkan.
                     </p>
                 </div>
@@ -122,7 +122,7 @@
             <h3 class="text-sm font-bold text-slate-800">Belum ada item obat surplus</h3>
             <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
                 {{ $canManage
-                    ? 'Tambahkan item obat surplus beserta jumlah dan tanggal kedaluwarsanya.'
+                    ? 'Tambahkan obat dan jumlah surplus. Tanggal kedaluwarsa akan mengikuti batch stok yang dipilih sistem.'
                     : 'Belum ada item obat yang tercatat pada dokumen penawaran ini.' }}
             </p>
             @if ($canManage)
@@ -166,7 +166,7 @@
             <div class="flex items-center justify-between px-6 pt-6 pb-4 border-b border-slate-100">
                 <div>
                     <h2 class="text-base font-bold text-slate-900">Tambah Item Obat Surplus</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Pilih obat, jumlah, dan tanggal kedaluwarsa.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Pilih obat dan jumlah. Tanggal kedaluwarsa mengikuti data stok otomatis.</p>
                 </div>
                 <button type="button" onclick="closeAddModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">&times;</button>
             </div>
@@ -186,9 +186,8 @@
                     </select>
                     <p id="add-obat-id-error" class="text-xs text-red-600 mt-1 hidden"></p>
                 </div>
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label for="add-jumlah" class="block text-xs font-semibold text-slate-700 mb-1.5">Jumlah Unit <span class="text-red-500">*</span></label>
+                <div>
+                    <label for="add-jumlah" class="block text-xs font-semibold text-slate-700 mb-1.5">Jumlah Unit <span class="text-red-500">*</span></label>
                         <input
                             type="number"
                             id="add-jumlah"
@@ -196,18 +195,9 @@
                             placeholder="Contoh: 500"
                             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
                         >
-                        <p id="add-jumlah-error" class="text-xs text-red-600 mt-1 hidden"></p>
-                    </div>
-                    <div>
-                        <label for="add-tgl-kadaluwarsa" class="block text-xs font-semibold text-slate-700 mb-1.5">Tgl. Kedaluwarsa <span class="text-red-500">*</span></label>
-                        <input
-                            type="date"
-                            id="add-tgl-kadaluwarsa"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
-                        >
-                        <p id="add-tgl-error" class="text-xs text-red-600 mt-1 hidden"></p>
-                    </div>
+                    <p id="add-jumlah-error" class="text-xs text-red-600 mt-1 hidden"></p>
                 </div>
+                <p class="text-xs text-slate-500">Tanggal kedaluwarsa akan diambil otomatis dari batch stok yang paling dekat kedaluwarsanya (FEFO) dan masih memiliki jumlah tersedia.</p>
                 <div id="add-form-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs"></div>
                 <div class="flex items-center justify-end gap-3 pt-2">
                     <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium cursor-pointer">Batal</button>
@@ -224,7 +214,7 @@
             <div class="flex items-center justify-between px-6 pt-6 pb-4 border-b border-slate-100">
                 <div>
                     <h2 class="text-base font-bold text-slate-900">Perbarui Item Obat Surplus</h2>
-                    <p id="edit-modal-subtitle" class="text-xs text-slate-500 mt-0.5">Perbarui jumlah dan tanggal kedaluwarsa item.</p>
+                    <p id="edit-modal-subtitle" class="text-xs text-slate-500 mt-0.5">Perbarui jumlah item. Tanggal kedaluwarsa mengikuti batch stok asal.</p>
                 </div>
                 <button type="button" onclick="closeEditModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">&times;</button>
             </div>
@@ -244,15 +234,6 @@
                             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
                         >
                         <p id="edit-jumlah-error" class="text-xs text-red-600 mt-1 hidden"></p>
-                    </div>
-                    <div>
-                        <label for="edit-tgl-kadaluwarsa" class="block text-xs font-semibold text-slate-700 mb-1.5">Tgl. Kedaluwarsa <span class="text-red-500">*</span></label>
-                        <input
-                            type="date"
-                            id="edit-tgl-kadaluwarsa"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
-                        >
-                        <p id="edit-tgl-error" class="text-xs text-red-600 mt-1 hidden"></p>
                     </div>
                 </div>
                 <div id="edit-form-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs"></div>
@@ -453,10 +434,9 @@
         if (!CAN_MANAGE) return;
         document.getElementById('form-add-item').reset();
         document.getElementById('add-form-error').classList.add('hidden');
-        ['add-obat-id-error', 'add-jumlah-error', 'add-tgl-error'].forEach(id => {
+        ['add-obat-id-error', 'add-jumlah-error'].forEach(id => {
             document.getElementById(id).classList.add('hidden');
         });
-        document.getElementById('add-tgl-kadaluwarsa').min = new Date().toISOString().split('T')[0];
         document.getElementById('modal-add-item').classList.remove('hidden');
         document.body.style.overflow = 'hidden';
     }
@@ -474,14 +454,13 @@
 
         const obatId = document.getElementById('add-obat-id').value;
         const jumlah = document.getElementById('add-jumlah').value;
-        const tgl    = document.getElementById('add-tgl-kadaluwarsa').value;
 
         document.getElementById('add-form-error').classList.add('hidden');
 
         try {
             const result = await apiFetch(ITEMS_API_URL, {
                 method: 'POST',
-                body: JSON.stringify({ obat_id: obatId, jumlah: jumlah, tgl_kadaluwarsa: tgl }),
+                body: JSON.stringify({ obat_id: obatId, jumlah: jumlah }),
             });
             closeAddModal();
             showBannerAlert('success', result?.message || 'Item obat surplus berhasil ditambahkan.');
@@ -510,10 +489,9 @@
         document.getElementById('edit-modal-subtitle').textContent = `Memperbarui item #${id} pada penawaran #${PENAWARAN_ID}.`;
         document.getElementById('edit-nama-obat').textContent = found.obat ? found.obat.nama_obat : `Obat #${found.obat_id}`;
         document.getElementById('edit-jumlah').value = found.jumlah;
-        document.getElementById('edit-tgl-kadaluwarsa').value = found.tgl_kadaluwarsa ? found.tgl_kadaluwarsa.substring(0, 10) : '';
-        document.getElementById('edit-tgl-kadaluwarsa').min = new Date().toISOString().split('T')[0];
+
         document.getElementById('edit-form-error').classList.add('hidden');
-        ['edit-jumlah-error', 'edit-tgl-error'].forEach(id => {
+        ['edit-jumlah-error'].forEach(id => {
             document.getElementById(id).classList.add('hidden');
         });
         document.getElementById('modal-edit-item').classList.remove('hidden');
@@ -539,7 +517,6 @@
                 method: 'PUT',
                 body: JSON.stringify({
                     jumlah: document.getElementById('edit-jumlah').value,
-                    tgl_kadaluwarsa: document.getElementById('edit-tgl-kadaluwarsa').value,
                 }),
             });
             closeEditModal();

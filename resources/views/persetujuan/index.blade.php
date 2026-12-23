@@ -211,6 +211,8 @@
     const USER_FASKES_ID = @json(auth()->user()->faskes_id);
     const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     let persetujuanCache = [];
+    let pendingCountInitialized = false;
+    let previousPendingCount = 0;
 
     function escapeHtml(text) {
         const div = document.createElement('div');
@@ -249,6 +251,12 @@
             const rows = (json.data || []).filter(r => !r.latest_persetujuan);
             document.getElementById('stat-menunggu').textContent = rows.length;
             document.getElementById('pending-count-badge').textContent = `(${rows.length} menunggu)`;
+            if (pendingCountInitialized && rows.length > previousPendingCount) {
+                const newRequests = rows.length - previousPendingCount;
+                showAlert('success', `${newRequests} permintaan bantuan baru masuk. Silakan periksa dan berikan tanggapan.`);
+            }
+            previousPendingCount = rows.length;
+            pendingCountInitialized = true;
 
             if (rows.length === 0) {
                 container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Tidak ada rekomendasi distribusi yang sedang menunggu tanggapan.</p>`;
@@ -344,7 +352,7 @@
                             <p class="text-xs text-slate-500">${escapeHtml(rek.penawaran_item?.obat?.nama_obat || '-')}</p>
                         </td>
                         <td class="px-5 py-3.5 text-xs text-slate-600 max-w-xs">${escapeHtml(item.catatan || '-')}</td>
-                        <td class="px-5 py-3.5">${statusBadge}</td>
+                        <td class="px-5 py-3.5">${statusBadge}<div class="mt-1"><a href="/persetujuan/${item.id}/surat" class="text-[11px] font-semibold text-teal-700 hover:underline">Pratinjau surat</a></div></td>
                         <td class="px-5 py-3.5">${shipmentCell}</td>
                         <td class="px-5 py-3.5 text-right space-x-1.5 whitespace-nowrap">${actions}</td>
                     </tr>
@@ -393,7 +401,16 @@
                 return;
             }
             closeCreateModal();
-            showAlert('success', json.message);
+            const persetujuanId = json.data?.id;
+            if (persetujuanId) {
+                const container = document.getElementById('api-alert-container');
+                const safeMessage = escapeHtml(json.message || 'Tanggapan berhasil disimpan.');
+                container.className = 'p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3';
+                container.innerHTML = `<span>${safeMessage}</span><a href="/persetujuan/${persetujuanId}/surat" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">Pratinjau Surat Keterangan</a>`;
+                container.classList.remove('hidden');
+            } else {
+                showAlert('success', json.message);
+            }
             await muatSemuaData();
         } catch (err) {
             showAlert('error', 'Gagal menghubungi server.');
@@ -463,6 +480,10 @@
         }
     }
 
-    document.addEventListener('DOMContentLoaded', muatSemuaData);
+    document.addEventListener('DOMContentLoaded', () => {
+        muatSemuaData();
+        // Rekomendasi baru dari Dinkes akan muncul otomatis saat halaman terbuka.
+        window.setInterval(loadPendingRekomendasi, 10000);
+    });
 </script>
 @endpush

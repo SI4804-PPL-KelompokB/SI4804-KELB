@@ -97,7 +97,7 @@ class PenawaranItemController extends Controller
         $stok = $this->resolveStock(
             (int) $penawaran->faskes_id,
             (int) $validated['obat_id'],
-            $validated['tgl_kadaluwarsa'],
+            $validated['tgl_kadaluwarsa'] ?? null,
             (int) $validated['jumlah'],
             $validated['stok_id'] ?? null
         );
@@ -193,9 +193,10 @@ class PenawaranItemController extends Controller
         $stok = $this->resolveStock(
             (int) $item->penawaran->faskes_id,
             (int) $item->obat_id,
-            $validated['tgl_kadaluwarsa'],
+            $validated['tgl_kadaluwarsa'] ?? null,
             (int) $validated['jumlah'],
-            $stokId
+            $stokId,
+            $item->id
         );
 
         if (! $stok) {
@@ -310,20 +311,51 @@ class PenawaranItemController extends Controller
         ]);
     }
 
-    private function resolveStock(int $faskesId, int $obatId, string $expiry, int $qty, ?int $stokId): ?Stok
-    {
+    /**
+     * Pilih batch stok milik fasilitas yang dipilih. Jika tanggal tidak dikirim,
+     * gunakan batch yang paling cepat kedaluwarsa (FEFO) dan masih memiliki
+     * kuantitas surplus yang belum dialokasikan ke penawaran aktif.
+     */
+    private function resolveStock(
+        int $faskesId,
+        int $obatId,
+        ?string $expiry,
+        int $qty,
+        ?int $stokId,
+        ?int $excludeItemId = null
+    ): ?Stok {
         $query = Stok::query()
             ->where('faskes_id', $faskesId)
             ->where('obat_id', $obatId)
-            ->whereDate('tgl_kadaluwarsa', $expiry)
             ->whereDate('tgl_kadaluwarsa', '>=', now()->toDateString())
-            ->where('jumlah', '>=', $qty);
+            ->where('jumlah', '>', 0)
+            ->orderBy('tgl_kadaluwarsa');
+
+        if ($expiry) {
+            $query->whereDate('tgl_kadaluwarsa', $expiry);
+        }
 
         if ($stokId) {
             $query->whereKey($stokId);
         }
 
-        return $query->first();
+        foreach ($query->get() as $stock) {
+            $allocatedQuery = PenawaranItem::query()
+                ->join('penawaran', 'penawaran.id', '=', 'penawaran_item.penawaran_id')
+                ->where('penawaran_item.stok_id', $stock->id)
+                ->where('penawaran.status', Penawaran::STATUS_TERSEDIA);
+
+            if ($excludeItemId) {
+                $allocatedQuery->where('penawaran_item.id', '!=', $excludeItemId);
+            }
+
+            $allocated = (int) $allocatedQuery->sum('penawaran_item.jumlah');
+            if (($stock->jumlah - $allocated) >= $qty) {
+                return $stock;
+            }
+        }
+
+        return null;
     }
 
     private function guardActiveAccount(User $user): ?JsonResponse

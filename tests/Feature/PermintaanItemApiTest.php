@@ -82,7 +82,7 @@ class PermintaanItemApiTest extends TestCase
 
         $this->penyediaUser = User::factory()->create([
             'role' => 'penyedia',
-            'faskes_id' => null,
+            'faskes_id' => $this->faskesB->id,
             'is_active' => true,
         ]);
 
@@ -134,6 +134,16 @@ class PermintaanItemApiTest extends TestCase
             ->assertJsonPath('data.qty', 25);
 
         $itemId = $createRes->json('data.id');
+
+        // Penyedia di fasilitas lain menerima notifikasi kebutuhan obat baru.
+        $this->assertDatabaseHas('inbox', [
+            'penerima_id' => $this->penyediaUser->id,
+            'is_read' => false,
+        ]);
+        $this->assertDatabaseHas('inbox', [
+            'penerima_id' => $this->penyediaUser->id,
+            'subjek' => '[Permintaan Bantuan Baru] #' . $this->permintaanA->id . ' - ' . $this->faskesA->nama_faskes,
+        ]);
 
         // Read by faskes owner, dinkes, and admin
         $this->actingAs($this->faskesUserA)

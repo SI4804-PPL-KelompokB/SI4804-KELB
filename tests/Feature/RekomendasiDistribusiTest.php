@@ -259,6 +259,11 @@ class RekomendasiDistribusiTest extends TestCase
             ->assertJsonPath('status', 'success')
             ->assertJsonPath('data.status', Rekomendasi::STATUS_MENUNGGU);
 
+        $this->assertDatabaseHas('inbox', [
+            'penerima_id' => $data['penyediaFaskesUser']->id,
+            'is_read' => false,
+        ]);
+
         $rekomendasiId = $storeRes->json('data.id');
         $this->assertEquals('diproses', $permintaan->fresh()->status);
         $this->assertGreaterThan(0, $storeRes->json('data.skor_kecocokan'));

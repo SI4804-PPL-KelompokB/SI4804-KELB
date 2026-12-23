@@ -122,6 +122,7 @@ class PersetujuanController extends Controller
                 'rekomendasi_id' => $rekomendasi->id,
                 'user_id' => $user->id,
                 'status' => $validated['status'],
+                'no_surat_keterangan' => Persetujuan::generateNoSuratKeterangan($validated['status']),
                 'catatan' => $validated['catatan'] ?? null,
             ]);
 
@@ -154,7 +155,7 @@ class PersetujuanController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Tanggapan persetujuan bantuan berhasil disimpan.',
+            'message' => "Tanggapan persetujuan bantuan berhasil disimpan. Surat Keterangan {$persetujuan->no_surat_keterangan} telah diterbitkan.",
             'data' => $persetujuan,
         ], 201);
     }
@@ -239,6 +240,9 @@ class PersetujuanController extends Controller
             }
             if (! empty($validated['status'])) {
                 $payload['status'] = $newStatus;
+                if ($newStatus !== $persetujuan->status || empty($persetujuan->no_surat_keterangan)) {
+                    $payload['no_surat_keterangan'] = Persetujuan::generateNoSuratKeterangan($newStatus);
+                }
             }
 
             $persetujuan->update($payload);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Rekomendasi;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -50,7 +51,15 @@ class DashboardController extends Controller
     {
         $user = Auth::user()->load('faskes');
 
-        return view('dashboard.penyedia', compact('user'));
+        $pendingBantuanCount = 0;
+        if ($user->faskes_id !== null) {
+            $pendingBantuanCount = Rekomendasi::where('penyedia_faskes_id', $user->faskes_id)
+                ->where('status', Rekomendasi::STATUS_MENUNGGU)
+                ->whereDoesntHave('persetujuan')
+                ->count();
+        }
+
+        return view('dashboard.penyedia', compact('user', 'pendingBantuanCount'));
     }
 
     /**
