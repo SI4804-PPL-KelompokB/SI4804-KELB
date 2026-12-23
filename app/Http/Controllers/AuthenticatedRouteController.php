@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Admin\AccountRegistrationController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\PersetujuanController;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -195,9 +196,14 @@ class AuthenticatedRouteController extends Controller
         });
 
         // PBI-13: Tanggapan / Persetujuan Bantuan
-        Route::get('/persetujuan', [PersetujuanController::class, 'index'])
-            ->middleware('role:admin,dinkes,faskes,penyedia')
-            ->name('persetujuan.index');
+        Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
+            Route::get('/persetujuan', [PersetujuanController::class, 'index'])
+                ->name('persetujuan.index');
+
+            Route::get('/persetujuan/{id}/surat', [PersetujuanController::class, 'surat'])
+                ->whereNumber('id')
+                ->name('persetujuan.surat');
+        });
 
         // PBI-15: Surat Jalan / Pengiriman
         Route::get('/pengiriman', [PengirimanController::class, 'index'])

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreRekomendasiRequest;
 use App\Http\Requests\UpdateRekomendasiRequest;
 use App\Models\Faskes;
+use App\Models\Inbox;
 use App\Models\LogAktivitas;
 use App\Models\PenawaranItem;
 use App\Models\Permintaan;
@@ -314,6 +315,8 @@ class RekomendasiController extends Controller
             'dinkesUser:id,name,role',
         ]);
 
+        $this->notifyPenyediaViaInbox($user, $rekomendasi, $permintaan, $penyedia, $penawaranItem);
+
         LogAktivitas::record(
             'BUAT_REKOMENDASI_DISTRIBUSI',
             "Menerbitkan rekomendasi distribusi #{$rekomendasi->id} (Permintaan #{$permintaan->id} [{$permintaan->faskes->nama_faskes}] ke penyedia [{$penyedia->nama_faskes}] dengan skor {$skor['total']}).",
@@ -328,6 +331,60 @@ class RekomendasiController extends Controller
             'message' => 'Rekomendasi distribusi berhasil dibuat.',
             'data' => $rekomendasi,
         ], 201);
+    }
+
+    /**
+     * Kirim pemberitahuan otomatis ke kotak masuk (Inbox) seluruh akun aktif milik faskes penyedia
+     * agar permintaan bantuan yang masuk segera terlihat dan dapat disetujui/ditolak.
+     */
+    private function notifyPenyediaViaInbox(
+        User $pengirim,
+        Rekomendasi $rekomendasi,
+        Permintaan $permintaan,
+        Faskes $penyedia,
+        ?PenawaranItem $penawaranItem
+    ): void {
+        // Kirim ke seluruh akun aktif pada fasilitas penyedia. Beberapa data akun
+        // lama menggunakan role 'faskes' meskipun bertindak sebagai penyedia.
+        // Akun Dinkes/Admin tidak boleh menjadi penerima notifikasi operasional ini.
+        $penerimaList = User::where('faskes_id', $penyedia->id)
+            ->where('is_active', true)
+            ->whereNotIn('role', ['admin', 'dinkes'])
+            ->where('id', '!=', $pengirim->id)
+            ->get(['id']);
+
+        if ($penerimaList->isEmpty()) {
+            return;
+        }
+
+        $namaPeminta = $permintaan->faskes?->nama_faskes ?? 'Fasilitas Kesehatan';
+        $urgensi = $permintaan->urgensi?->nama_level ?? '-';
+        $obatList = $permintaan->items
+            ->map(fn ($it) => "{$it->nama_obat} ({$it->qty} {$it->satuan})")
+            ->implode(', ');
+        if ($obatList === '') {
+            $obatList = $penawaranItem?->obat?->nama_obat ?? '-';
+        }
+
+        $subjek = "[Permintaan Bantuan] Rekomendasi #{$rekomendasi->id} - {$namaPeminta}";
+        $isi = "Terdapat permintaan bantuan obat darurat baru yang ditujukan kepada {$penyedia->nama_faskes}.\n\n"
+            . "Rekomendasi : #{$rekomendasi->id}\n"
+            . "Peminta     : {$namaPeminta}\n"
+            . "Urgensi     : {$urgensi}\n"
+            . "Kebutuhan   : {$obatList}\n"
+            . "Skor Cocok  : {$rekomendasi->skor_kecocokan}\n\n"
+            . "Buka Persetujuan Bantuan untuk memilih Setujui atau Tidak Setuju. Setelah keputusan disimpan, surat keterangan dapat ditinjau dan dicetak. "
+            . "Surat Keterangan Bersedia/Tidak Bersedia akan otomatis diterbitkan sesuai keputusan Anda.";
+
+        foreach ($penerimaList as $penerima) {
+            Inbox::create([
+                'pengirim_id' => $pengirim->id,
+                'penerima_id' => $penerima->id,
+                'subjek' => $subjek,
+                'isi' => $isi,
+                'is_read' => false,
+            ]);
+        }
     }
 
     public function show(Request $request, int $id): JsonResponse

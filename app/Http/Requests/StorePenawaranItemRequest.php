@@ -17,7 +17,7 @@ class StorePenawaranItemRequest extends FormRequest
             'obat_id'         => ['required', 'integer', 'exists:obat,id'],
             'stok_id'         => ['nullable', 'integer', 'exists:stok,id'],
             'jumlah'          => ['required', 'integer', 'min:1'],
-            'tgl_kadaluwarsa' => ['required', 'date', 'after_or_equal:today'],
+            'tgl_kadaluwarsa' => ['sometimes', 'nullable', 'date', 'after_or_equal:today'],
         ];
     }
 
@@ -29,7 +29,6 @@ class StorePenawaranItemRequest extends FormRequest
             'jumlah.required'               => 'Jumlah unit obat surplus wajib diisi.',
             'jumlah.integer'                => 'Jumlah unit harus berupa angka bulat.',
             'jumlah.min'                    => 'Jumlah unit minimal 1.',
-            'tgl_kadaluwarsa.required'      => 'Tanggal kedaluwarsa wajib diisi.',
             'tgl_kadaluwarsa.date'          => 'Format tanggal kedaluwarsa tidak valid.',
             'tgl_kadaluwarsa.after_or_equal' => 'Tanggal kedaluwarsa tidak boleh di masa lalu (obat harus masih aktif/belum kedaluwarsa).',
         ];

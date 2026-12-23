@@ -346,7 +346,10 @@
                     <svg class="w-5 h-5 shrink-0 {{ $item['active'] ? 'text-emerald-600' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         {!! $item['icon'] !!}
                     </svg>
-                    <span class="sidebar-label truncate">{{ $item['label'] }}</span>
+                    <span class="sidebar-label truncate flex-1">{{ $item['label'] }}</span>
+                    @if ($item['route'] === 'inbox.index')
+                        <span id="sidebar-inbox-badge" class="hidden min-w-5 h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold items-center justify-center" aria-label="Pesan belum dibaca">0</span>
+                    @endif
                 </a>
             @endforeach
         </nav>
@@ -518,5 +521,47 @@
         })();
     </script>
     @stack('scripts')
+    <div id="global-inbox-toast" class="hidden fixed top-5 right-5 z-[100] max-w-sm rounded-xl border border-teal-200 bg-white p-4 shadow-xl" role="status" aria-live="polite">
+        <p class="text-sm font-bold text-slate-900">Ada pesan baru</p>
+        <p id="global-inbox-toast-text" class="mt-1 text-xs text-slate-600">Pemberitahuan baru masuk ke Inbox.</p>
+        <a href="{{ route('inbox.index') }}" class="mt-3 inline-flex text-xs font-bold text-teal-700 hover:underline">Buka Inbox &rarr;</a>
+    </div>
+
+    <script>
+        // Pemberitahuan Inbox lintas halaman: badge diperbarui berkala tanpa reload.
+        (function () {
+            const badge = document.getElementById('sidebar-inbox-badge');
+            if (!badge) return;
+            let knownUnreadCount = null;
+            async function refreshInboxBadge() {
+                try {
+                    const response = await fetch('/api/inbox?status=unread', {
+                        headers: { 'Accept': 'application/json' },
+                        credentials: 'same-origin'
+                    });
+                    if (!response.ok) return;
+                    const payload = await response.json();
+                    const count = Number(payload?.data?.unread_count || 0);
+                    badge.textContent = count > 99 ? '99+' : String(count);
+                    badge.classList.toggle('hidden', count < 1);
+                    if (knownUnreadCount !== null && count > knownUnreadCount) {
+                        const toast = document.getElementById('global-inbox-toast');
+                        const toastText = document.getElementById('global-inbox-toast-text');
+                        if (toast && toastText) {
+                            toastText.textContent = `${count - knownUnreadCount} pemberitahuan baru masuk. Periksa permintaan bantuan atau pesan lainnya.`;
+                            toast.classList.remove('hidden');
+                            window.setTimeout(() => toast.classList.add('hidden'), 8000);
+                        }
+                    }
+                    knownUnreadCount = count;
+                    badge.classList.toggle('inline-flex', count > 0);
+                } catch (error) {
+                    // Kegagalan polling tidak mengganggu navigasi utama.
+                }
+            }
+            refreshInboxBadge();
+            window.setInterval(refreshInboxBadge, 10000);
+        })();
+    </script>
 </body>
 </html>

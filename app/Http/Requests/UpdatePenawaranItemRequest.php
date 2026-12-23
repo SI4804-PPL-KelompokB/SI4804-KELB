@@ -16,7 +16,7 @@ class UpdatePenawaranItemRequest extends FormRequest
         return [
             'stok_id'         => ['sometimes', 'nullable', 'integer', 'exists:stok,id'],
             'jumlah'          => ['required', 'integer', 'min:1'],
-            'tgl_kadaluwarsa' => ['required', 'date', 'after_or_equal:today'],
+            'tgl_kadaluwarsa' => ['sometimes', 'nullable', 'date', 'after_or_equal:today'],
         ];
     }
 
@@ -26,7 +26,6 @@ class UpdatePenawaranItemRequest extends FormRequest
             'jumlah.required'               => 'Jumlah/sisa stok wajib diisi.',
             'jumlah.integer'                => 'Jumlah/sisa stok harus berupa angka bulat.',
             'jumlah.min'                    => 'Jumlah/sisa stok minimal 1.',
-            'tgl_kadaluwarsa.required'      => 'Tanggal kedaluwarsa wajib diisi.',
             'tgl_kadaluwarsa.date'          => 'Format tanggal kedaluwarsa tidak valid.',
             'tgl_kadaluwarsa.after_or_equal' => 'Tanggal kedaluwarsa tidak boleh di masa lalu (obat harus masih aktif/belum kedaluwarsa).',
         ];
