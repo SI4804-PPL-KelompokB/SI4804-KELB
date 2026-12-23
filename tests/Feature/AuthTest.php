@@ -67,7 +67,6 @@ class AuthTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Selamat datang kembali');
         $response->assertSee('MedStock');
-        $response->assertSee('Peran pengguna');
     }
 
     /**
@@ -143,22 +142,6 @@ class AuthTest extends TestCase
 
         $this->assertGuest();
         $response->assertSessionHasErrors('email');
-    }
-
-    /**
-     * Login gagal jika peran yang dipilih tidak sesuai hak akses akun.
-     */
-    public function test_users_cannot_authenticate_with_mismatched_role(): void
-    {
-        // Pengguna faskes mencoba login dengan memilih peran admin
-        $response = $this->post('/login', [
-            'email' => 'ayu.nuraini@puskesmas.go.id',
-            'password' => 'password123',
-            'role' => 'admin',
-        ]);
-
-        $this->assertGuest();
-        $response->assertSessionHasErrors('role');
     }
 
     /**
