@@ -397,6 +397,7 @@
                             <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${statusClass}">${escapeHtml(statusLabel)}</span>
                         </td>
                         <td class="px-5 py-3.5 text-right space-x-1.5 whitespace-nowrap">
+                            <a href="/pengiriman/${item.id}/tracking" class="inline-block px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition">Lacak</a>
                             <a href="/pengiriman/${item.id}" class="inline-block px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold">Lihat Surat</a>
                             ${editDeleteBtns}
                         </td>

@@ -39,6 +39,12 @@
             >
                 &larr; Kembali
             </a>
+            <a
+                href="{{ route('pengiriman.tracking', $pengiriman->id) }}"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:border-teal-300 text-slate-700 text-xs font-semibold border border-slate-200 transition"
+            >
+                Lacak Pengiriman
+            </a>
             <button
                 type="button"
                 onclick="window.print()"

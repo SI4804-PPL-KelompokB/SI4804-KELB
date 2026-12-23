@@ -16,6 +16,8 @@ use App\Http\Controllers\Api\RekomendasiController;
 use App\Http\Controllers\Api\StokController;
 use App\Http\Controllers\Api\UrgensiController;
 use App\Http\Controllers\Api\WilayahController;
+use App\Http\Controllers\Api\BeritaAcaraController;
+use App\Http\Controllers\Api\LaporanObatBermasalahController;
 use App\Http\Controllers\Api\LogPengirimanController;
 use Illuminate\Support\Facades\Route;
 
@@ -262,6 +264,62 @@ Route::middleware('auth')->group(function () {
 
 /*
 |--------------------------------------------------------------------------
+| PBI-17: Berita Acara Penerimaan Obat (KEL-31)
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth')->group(function () {
+    Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
+        Route::get('/berita-acara', [BeritaAcaraController::class, 'index']);
+        Route::get('/berita-acara/pengiriman/{pengiriman_id}', [BeritaAcaraController::class, 'byPengiriman'])
+            ->whereNumber('pengiriman_id');
+        Route::get('/berita-acara/{id}', [BeritaAcaraController::class, 'show'])
+            ->whereNumber('id');
+        Route::get('/berita-acara/{id}/lampiran', [BeritaAcaraController::class, 'lampiran'])
+            ->whereNumber('id');
+    });
+
+    Route::middleware('role:faskes')->group(function () {
+        Route::post('/berita-acara', [BeritaAcaraController::class, 'store']);
+        Route::put('/berita-acara/{id}', [BeritaAcaraController::class, 'update'])
+            ->whereNumber('id');
+        Route::patch('/berita-acara/{id}/finalkan', [BeritaAcaraController::class, 'finalkan'])
+            ->whereNumber('id');
+        Route::delete('/berita-acara/{id}', [BeritaAcaraController::class, 'destroy'])
+            ->whereNumber('id');
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
+| PBI-18: Pelaporan Obat Bermasalah dan Retur (KEL-32)
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth')->group(function () {
+    Route::middleware('role:admin,dinkes,faskes,penyedia')->group(function () {
+        Route::get('/laporan-obat-bermasalah', [LaporanObatBermasalahController::class, 'index']);
+        Route::get('/laporan-obat-bermasalah/berita-acara-siap', [LaporanObatBermasalahController::class, 'beritaAcaraSiap']);
+        Route::get('/laporan-obat-bermasalah/{id}', [LaporanObatBermasalahController::class, 'show'])
+            ->whereNumber('id');
+        Route::get('/laporan-obat-bermasalah/{id}/foto', [LaporanObatBermasalahController::class, 'foto'])
+            ->whereNumber('id');
+    });
+
+    Route::middleware('role:faskes')->group(function () {
+        Route::post('/laporan-obat-bermasalah', [LaporanObatBermasalahController::class, 'store']);
+        Route::put('/laporan-obat-bermasalah/{id}', [LaporanObatBermasalahController::class, 'update'])
+            ->whereNumber('id');
+        Route::delete('/laporan-obat-bermasalah/{id}', [LaporanObatBermasalahController::class, 'destroy'])
+            ->whereNumber('id');
+    });
+
+    Route::middleware('role:penyedia,dinkes,admin')->group(function () {
+        Route::patch('/laporan-obat-bermasalah/{id}/tanggapi', [LaporanObatBermasalahController::class, 'tanggapi'])
+            ->whereNumber('id');
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
 | PBI-06: Pengelolaan Inventaris / Stok Obat Internal (F7)
 |--------------------------------------------------------------------------
 | READ  → semua role yang terautentikasi (faskes & penyedia milik sendiri; admin/dinkes semua)
@@ -288,4 +346,6 @@ Route::middleware(['auth', 'role:admin,dinkes'])->group(function () {
     Route::get('/arsip', [ArsipLaporanController::class, 'index']);
     Route::post('/arsip', [ArsipLaporanController::class, 'store']);
     Route::get('/arsip/{id}', [ArsipLaporanController::class, 'show']);
+    Route::put('/arsip/{id}', [ArsipLaporanController::class, 'update']);
+    Route::delete('/arsip/{id}', [ArsipLaporanController::class, 'destroy']);
 });
