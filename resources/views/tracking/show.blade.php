@@ -72,14 +72,14 @@
                 </p>
                 <div class="space-y-3">
                     <div>
-                        <label for="input-waktu" class="block text-[11px] text-slate-400 mb-1">Waktu pembaruan (kosongkan = sekarang)</label>
-                        <input id="input-waktu" type="datetime-local" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <label for="input-waktu" class="block text-[11px] font-semibold text-slate-500 mb-1">Waktu pembaruan (kosongkan = sekarang)</label>
+                        <input id="input-waktu" type="datetime-local" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
                     </div>
                     <div>
-                        <label for="input-keterangan" class="block text-[11px] text-slate-400 mb-1">Keterangan (opsional)</label>
-                        <textarea id="input-keterangan" rows="3" maxlength="500" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+                        <label for="input-keterangan" class="block text-[11px] font-semibold text-slate-500 mb-1">Keterangan (opsional)</label>
+                        <textarea id="input-keterangan" rows="3" maxlength="500" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
                     </div>
-                    <button id="btn-tambah" type="button" class="w-full px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold transition disabled:opacity-60">
+                    <button id="btn-tambah" type="button" class="w-full px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold transition disabled:opacity-60 cursor-pointer">
                         Simpan Status
                     </button>
                 </div>
@@ -350,8 +350,13 @@
             $('edit-' + id).classList.add('hidden');
         } else if (aksi === 'simpan') {
             try {
+                const logAsal = (data.timeline || []).find(function (l) { return String(l.id) === String(id); });
+                const inputWaktu = $('edit-waktu-' + id).value;
+                const waktuKirim = (logAsal && inputWaktu === toInput(logAsal.waktu_update))
+                    ? logAsal.waktu_update
+                    : inputWaktu;
                 await api('PUT', API_URL + '/' + id, {
-                    waktu_update: $('edit-waktu-' + id).value,
+                    waktu_update: waktuKirim,
                     keterangan: $('edit-ket-' + id).value || null,
                 });
                 tampilPesan('Log status pengiriman berhasil diperbarui.', true);
