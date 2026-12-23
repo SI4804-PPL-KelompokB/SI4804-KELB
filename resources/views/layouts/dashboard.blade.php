@@ -291,7 +291,7 @@
     <!-- Left Navigation Sidebar -->
     <aside
         id="app-sidebar"
-        class="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col transition-all duration-200 -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen shrink-0"
+        class="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-emerald-900/10 flex flex-col transition-all duration-200 -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen shrink-0"
         aria-label="Navigasi Utama"
     >
         <!-- Sidebar Brand Header -->
@@ -304,7 +304,7 @@
                 </div>
                 <div class="sidebar-label truncate">
                     <span class="text-lg font-extrabold tracking-tight text-slate-900">
-                        MedStock<span class="text-teal-600">.id</span>
+                        MedStock<span class="text-emerald-600">.id</span>
                     </span>
                     <span class="block text-[10px] font-medium text-slate-400 -mt-1">Logistik Obat Darurat</span>
                 </div>
@@ -334,10 +334,10 @@
                     href="{{ route($item['route']) }}"
                     title="{{ $item['label'] }}"
                     class="sidebar-nav-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all {{ $item['active']
-                        ? 'bg-teal-50 text-teal-700 border border-teal-200/80 shadow-2xs'
-                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent' }}"
+                        ? 'bg-emerald-50/90 text-emerald-800 border border-emerald-200/90 border-l-4 border-l-emerald-600 shadow-2xs'
+                        : 'text-slate-600 hover:bg-emerald-50/40 hover:text-emerald-800 border border-transparent' }}"
                 >
-                    <svg class="w-5 h-5 shrink-0 {{ $item['active'] ? 'text-teal-600' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg class="w-5 h-5 shrink-0 {{ $item['active'] ? 'text-emerald-600' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         {!! $item['icon'] !!}
                     </svg>
                     <span class="sidebar-label truncate">{{ $item['label'] }}</span>
@@ -347,13 +347,13 @@
 
         <!-- Sidebar Footer: User Profile Summary & Collapse Toggle -->
         <div class="p-3 border-t border-slate-100 space-y-2.5 shrink-0">
-            <div class="sidebar-user-card flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
-                <div class="w-9 h-9 rounded-full bg-teal-100 text-teal-800 font-bold flex items-center justify-center text-xs border border-teal-200 shrink-0">
+            <div class="sidebar-user-card flex items-center gap-3 p-2.5 rounded-xl bg-emerald-50/40 border border-emerald-200/60">
+                <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center text-xs border border-emerald-200 shrink-0">
                     {{ strtoupper(substr($authUser->name, 0, 2)) }}
                 </div>
                 <div class="sidebar-user-meta min-w-0 flex-1">
                     <p class="text-xs font-bold text-slate-800 truncate">{{ $authUser->name }}</p>
-                    <p class="text-[11px] font-medium text-teal-700 truncate">{{ $authUser->role_label }}</p>
+                    <p class="text-[11px] font-medium text-emerald-700 truncate">{{ $authUser->role_label }}</p>
                 </div>
             </div>
 
