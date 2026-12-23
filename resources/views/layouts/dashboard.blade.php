@@ -110,9 +110,15 @@
                 margin: 12mm;
             }
         }
-    </style>
+            body.medstock-app-shell {
+            background-color: #e6f4f1;
+            background-image:
+                radial-gradient(circle at 12% 0%, rgba(13, 148, 136, 0.14), transparent 46%),
+                linear-gradient(180deg, #eef8f6 0%, #e4f2ef 100%);
+        }
+</style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex {{ request()->routeIs('pengiriman.show', 'berita-acara.pengiriman', 'berita-acara.show') ? 'print-surat-jalan-page' : '' }}">
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex {{ request()->routeIs('pengiriman.show', 'berita-acara.pengiriman', 'berita-acara.show') ? 'print-surat-jalan-page' : '' }} medstock-app-shell">
 @php
     $authUser = auth()->user();
     $userRole = strtolower($authUser->role ?? '');
@@ -291,7 +297,7 @@
     <!-- Left Navigation Sidebar -->
     <aside
         id="app-sidebar"
-        class="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-emerald-900/10 flex flex-col transition-all duration-200 -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen shrink-0"
+        class="fixed inset-y-0 left-0 z-50 w-64 bg-gradient-to-b from-teal-50/65 via-white to-emerald-50/30 border-r border-teal-900/15 flex flex-col transition-all duration-200 -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen shrink-0"
         aria-label="Navigasi Utama"
     >
         <!-- Sidebar Brand Header -->
@@ -347,7 +353,7 @@
 
         <!-- Sidebar Footer: User Profile Summary & Collapse Toggle -->
         <div class="p-3 border-t border-slate-100 space-y-2.5 shrink-0">
-            <div class="sidebar-user-card flex items-center gap-3 p-2.5 rounded-xl bg-emerald-50/40 border border-emerald-200/60">
+            <div class="sidebar-user-card flex items-center gap-3 p-2.5 rounded-xl bg-teal-50/75 border border-teal-200/80">
                 <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center text-xs border border-emerald-200 shrink-0">
                     {{ strtoupper(substr($authUser->name, 0, 2)) }}
                 </div>
@@ -376,7 +382,7 @@
     <!-- Right Shell: Top Header + Main Content + Footer -->
     <div class="flex-1 min-w-0 flex flex-col min-h-screen">
         <!-- Top Header Bar -->
-        <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+        <header class="bg-teal-50/85 backdrop-blur-xs border-b border-teal-900/15 sticky top-0 z-30 shadow-2xs">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
                 <!-- Left: Mobile Hamburger + Facility / Authority Context -->
                 <div class="flex items-center gap-3 min-w-0">
