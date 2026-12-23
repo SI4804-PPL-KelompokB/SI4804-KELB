@@ -125,6 +125,7 @@ class BeritaAcaraPresenter
                 'boleh_ubah' => $bolehKelola && $bap->isDraft(),
                 'boleh_finalkan' => $bolehKelola && $bap->isDraft(),
                 'boleh_hapus' => $bolehKelola && $bap->isDraft(),
+                'boleh_lapor_bermasalah' => $bolehKelola && $bap->isFinal(),
             ],
             'created_at' => $bap->created_at?->format(self::DATETIME_FORMAT),
             'updated_at' => $bap->updated_at?->format(self::DATETIME_FORMAT),

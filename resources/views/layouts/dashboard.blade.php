@@ -271,6 +271,12 @@
             'active' => request()->routeIs('berita-acara.*'),
             'icon'   => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />',
         ];
+        $navItems[] = [
+            'label'  => 'Obat Bermasalah & Retur',
+            'route'  => 'laporan-bermasalah.index',
+            'active' => request()->routeIs('laporan-bermasalah.*'),
+            'icon'   => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />',
+        ];
     }
 @endphp
 

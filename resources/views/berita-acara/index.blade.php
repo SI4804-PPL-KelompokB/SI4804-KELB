@@ -9,7 +9,7 @@
         <div class="absolute inset-y-0 right-0 w-72 bg-gradient-to-l from-teal-50/90 to-transparent pointer-events-none"></div>
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative">
             <div>
-                <div class="text-xs font-semibold uppercase tracking-wider text-teal-600 mb-1">PBI-17 &bull; Penutup Distribusi</div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-teal-600 mb-1">Penutup Distribusi</div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Riwayat Berita Acara Penerimaan</h1>
                 <p class="text-xs sm:text-sm text-slate-500 mt-1">
                     Daftar dokumen penerimaan obat berdasarkan surat jalan, termasuk kondisi barang (baik/rusak) dan lampiran pendukung.
@@ -154,8 +154,8 @@
             const r = bap.ringkasan || {};
             const isFinal = bap.status === 'final';
             const badge = isFinal
-                ? '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">Final</span>'
-                : '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700">Draft</span>';
+                ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap bg-emerald-50 text-emerald-700 border-emerald-200">Final</span>'
+                : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap bg-amber-50 text-amber-700 border-amber-200">Draft</span>';
 
             const lampiranHtml = bap.lampiran
                 ? '<a href="' + esc(bap.lampiran.url) + '" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline">Lihat File</a>'
