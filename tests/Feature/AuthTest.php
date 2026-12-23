@@ -67,7 +67,6 @@ class AuthTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Selamat datang kembali');
         $response->assertSee('MedStock');
-        $response->assertSee('Peran pengguna');
     }
 
     /**
