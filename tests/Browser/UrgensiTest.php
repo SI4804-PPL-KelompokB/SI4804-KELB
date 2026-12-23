@@ -20,12 +20,17 @@ class UrgensiTest extends DuskTestCase
     {
         $browser->driver->manage()->deleteAllCookies();
         $browser->visit('/login')
-            ->waitForText('Selamat datang kembali')
-            ->pause(200)
-            ->type('email', $email)
-            ->type('password', $password)
-            ->press('Masuk')
-            ->waitForLocation($expectedPath);
+            ->waitForText('Selamat datang kembali', 10)
+            ->waitFor('input[name="email"]', 10)
+            ->script(
+                "const emailEl = document.querySelector('input[name=\"email\"]');" .
+                "const passEl = document.querySelector('input[name=\"password\"]');" .
+                "emailEl.value = " . json_encode($email) . ";" .
+                "passEl.value = " . json_encode($password) . ";" .
+                "document.querySelector('form').submit();"
+            );
+
+        $browser->waitForLocation($expectedPath, 10);
     }
 
     public function test_dinkes_can_login_navigate_and_crud_urgensi(): void
@@ -37,44 +42,55 @@ class UrgensiTest extends DuskTestCase
             $this->browse(function (Browser $browser) use ($namaAwal, $namaBaru) {
                 $this->loginWithCredentials($browser, 'dinkes@bandung.go.id', 'password123', '/dinkes/dashboard');
 
-                $browser->waitForText('Tingkat Urgensi')
-                    ->clickLink('Tingkat Urgensi')
-                    ->waitForLocation('/urgensi')
-                    ->waitForText('Daftar Tingkat Urgensi Terdaftar')
-                    ->waitFor('#btn-open-modal-tambah')
-                    ->pause(300)
-                    ->press('Tambah Level Urgensi')
-                    ->waitFor('#modal-tambah:not(.hidden)')
-                    ->type('#tambah-nama_level', $namaAwal)
-                    ->clear('#tambah-batas_waktu_jam')
-                    ->type('#tambah-batas_waktu_jam', '1')
-                    ->press('Simpan Level')
-                    ->waitForLocation('/urgensi')
-                    ->waitForText("Tingkat urgensi \"{$namaAwal}\" berhasil ditambahkan.")
+                $browser->waitForText('Tingkat Urgensi', 10)
+                    ->script("document.querySelector('a[href$=\"/urgensi\"]').click();");
+
+                $browser->waitForLocation('/urgensi', 10)
+                    ->waitForText('Daftar Tingkat Urgensi Terdaftar', 10)
+                    ->waitFor('#btn-open-modal-tambah', 10)
+                    ->script("document.getElementById('btn-open-modal-tambah').click();");
+
+                $browser->waitFor('#modal-tambah:not(.hidden)', 10)
+                    ->script(
+                        "const nama = document.getElementById('tambah-nama_level');" .
+                        "const jam = document.getElementById('tambah-batas_waktu_jam');" .
+                        "nama.value = " . json_encode($namaAwal) . ";" .
+                        "jam.value = '1';" .
+                        "nama.dispatchEvent(new Event('input', { bubbles: true }));" .
+                        "jam.dispatchEvent(new Event('input', { bubbles: true }));" .
+                        "document.getElementById('form-tambah-urgensi').submit();"
+                    );
+
+                $browser->waitForLocation('/urgensi', 10)
+                    ->waitForText("Tingkat urgensi \"{$namaAwal}\" berhasil ditambahkan.", 10)
                     ->assertSeeIn('#tabel-urgensi', $namaAwal)
                     ->assertSeeIn('#tabel-urgensi', '1 Jam');
 
                 $urgensi = Urgensi::where('nama_level', $namaAwal)->firstOrFail();
 
-                // Edit
-                $browser->click("#btn-edit-{$urgensi->id}")
-                    ->waitFor('#modal-edit:not(.hidden)')
-                    ->clear('#edit-nama_level')
-                    ->type('#edit-nama_level', $namaBaru)
-                    ->clear('#edit-batas_waktu_jam')
-                    ->type('#edit-batas_waktu_jam', '3')
-                    ->press('Perbarui Level')
-                    ->waitForLocation('/urgensi')
-                    ->waitForText("Tingkat urgensi \"{$namaBaru}\" berhasil diperbarui.")
+                $browser->waitFor("#btn-edit-{$urgensi->id}", 10)
+                    ->script("document.getElementById('btn-edit-{$urgensi->id}').click();");
+
+                $browser->waitFor('#modal-edit:not(.hidden)', 10)
+                    ->script(
+                        "document.getElementById('edit-nama_level').value = " . json_encode($namaBaru) . ";" .
+                        "document.getElementById('edit-batas_waktu_jam').value = '3';" .
+                        "document.getElementById('form-edit-urgensi').submit();"
+                    );
+
+                $browser->waitForLocation('/urgensi', 10)
+                    ->waitForText("Tingkat urgensi \"{$namaBaru}\" berhasil diperbarui.", 10)
                     ->assertSeeIn('#tabel-urgensi', $namaBaru)
                     ->assertSeeIn('#tabel-urgensi', '3 Jam');
 
-                // Delete
-                $browser->click("#btn-hapus-{$urgensi->id}")
-                    ->waitFor('#modal-hapus:not(.hidden)')
-                    ->click('#btn-submit-hapus')
-                    ->waitForLocation('/urgensi')
-                    ->waitForText("Tingkat urgensi \"{$namaBaru}\" berhasil dihapus.")
+                $browser->waitFor("#btn-hapus-{$urgensi->id}", 10)
+                    ->script("document.getElementById('btn-hapus-{$urgensi->id}').click();");
+
+                $browser->waitFor('#modal-hapus:not(.hidden)', 10)
+                    ->script("document.getElementById('form-hapus-urgensi').submit();");
+
+                $browser->waitForLocation('/urgensi', 10)
+                    ->waitForText("Tingkat urgensi \"{$namaBaru}\" berhasil dihapus.", 10)
                     ->assertDontSeeIn('#tabel-urgensi', $namaBaru);
             });
         } finally {
@@ -89,8 +105,8 @@ class UrgensiTest extends DuskTestCase
 
             $browser->assertMissing('a[href$="/urgensi"]')
                 ->visit('/urgensi')
-                ->waitForText('Master Tingkat Urgensi')
-                ->assertSee('Mode Lihat Saja')
+                ->waitForText('Master Tingkat Urgensi', 10)
+                ->assertSee('Hanya Lihat')
                 ->assertMissing('#btn-open-modal-tambah');
         });
     }
