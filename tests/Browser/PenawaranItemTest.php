@@ -28,47 +28,11 @@ class PenawaranItemTest extends DuskTestCase
             ->waitForText('Selamat datang kembali')
             ->type('email', 'ayu.nuraini@puskesmas.go.id')
             ->type('password', 'password123')
-            ->select('role', 'faskes')
             ->press('Masuk')
             ->waitForLocation('/faskes/dashboard');
     }
 
-    public function test_faskes_can_login_and_navigate_to_detail_item_page(): void
-    {
-        $user = User::where('email', 'ayu.nuraini@puskesmas.go.id')->firstOrFail();
-
-        $penawaran = Penawaran::create([
-            'faskes_id' => $user->faskes_id,
-            'user_id' => $user->id,
-            'judul' => 'Penawaran Dusk Navigasi ' . time(),
-            'status' => Penawaran::STATUS_TERSEDIA,
-            'catatan' => 'Pengujian navigasi detail item',
-        ]);
-
-        try {
-            $this->browse(function (Browser $browser) use ($penawaran) {
-                $this->loginAsFaskes($browser);
-
-                $detailLink = "a[href='/penawaran/{$penawaran->id}/items']";
-
-                $browser->visit('/penawaran')
-                    ->waitForText('Penawaran Surplus Obat')
-                    ->waitUntilMissingText('(Memuat...)')
-                    ->waitForText($penawaran->judul)
-                    ->waitFor($detailLink)
-                    ->click($detailLink)
-                    ->waitForLocation("/penawaran/{$penawaran->id}/items")
-                    ->waitForText('Detail Item Obat Surplus')
-                    ->assertPathIs("/penawaran/{$penawaran->id}/items")
-                    ->assertSee($penawaran->judul)
-                    ->assertSee('Tambah Item Obat');
-            });
-        } finally {
-            $penawaran->delete();
-        }
-    }
-
-    public function test_faskes_can_add_valid_penawaran_item(): void
+    public function test_faskes_can_login_navigate_and_add_valid_penawaran_item(): void
     {
         $user = User::where('email', 'ayu.nuraini@puskesmas.go.id')->firstOrFail();
         $obat = Obat::orderBy('nama_obat')->firstOrFail();
@@ -85,7 +49,7 @@ class PenawaranItemTest extends DuskTestCase
         $penawaran = Penawaran::create([
             'faskes_id' => $user->faskes_id,
             'user_id' => $user->id,
-            'judul' => 'Penawaran Dusk Tambah Item ' . time(),
+            'judul' => 'Penawaran Dusk PBI-10 ' . time(),
             'status' => Penawaran::STATUS_TERSEDIA,
         ]);
 
@@ -93,7 +57,15 @@ class PenawaranItemTest extends DuskTestCase
             $this->browse(function (Browser $browser) use ($penawaran, $obat, $expiryDate) {
                 $this->loginAsFaskes($browser);
 
-                $browser->visit("/penawaran/{$penawaran->id}/items")
+                $detailLink = "a[href='/penawaran/{$penawaran->id}/items']";
+
+                $browser->visit('/penawaran')
+                    ->waitForText('Penawaran Surplus Obat')
+                    ->waitUntilMissingText('(Memuat...)')
+                    ->waitForText($penawaran->judul)
+                    ->waitFor($detailLink)
+                    ->click($detailLink)
+                    ->waitForLocation("/penawaran/{$penawaran->id}/items")
                     ->waitForText('Detail Item Obat Surplus')
                     ->waitUntilMissingText('(Memuat...)')
                     ->click('button[onclick="openAddModal()"]')
@@ -104,8 +76,7 @@ class PenawaranItemTest extends DuskTestCase
 
                 $browser->click('#btn-submit-add')
                     ->waitForText('Item obat surplus berhasil ditambahkan')
-                    ->waitFor('#items-table-body')
-                    ->assertSeeIn('#items-table-body', $obat->nama_obat)
+                    ->waitForTextIn('#items-table-body', $obat->nama_obat)
                     ->assertSeeIn('#items-table-body', '50');
             });
         } finally {
@@ -115,7 +86,7 @@ class PenawaranItemTest extends DuskTestCase
         }
     }
 
-    public function test_validation_error_shown_when_expiry_date_is_in_the_past(): void
+    public function test_validation_error_when_expiry_date_is_in_the_past(): void
     {
         $user = User::where('email', 'ayu.nuraini@puskesmas.go.id')->firstOrFail();
         $obat = Obat::orderBy('nama_obat')->firstOrFail();
@@ -139,7 +110,7 @@ class PenawaranItemTest extends DuskTestCase
                     ->waitFor('#modal-add-item:not(.hidden)')
                     ->select('#add-obat-id', (string) $obat->id)
                     ->type('#add-jumlah', '15')
-                    ->script("document.getElementById('add-tgl-kadaluwarsa').value = '{$pastDate}';");
+                    ->script("const el = document.getElementById('add-tgl-kadaluwarsa'); el.removeAttribute('min'); el.value = '{$pastDate}';");
 
                 $browser->click('#btn-submit-add')
                     ->waitFor('#add-form-error:not(.hidden)')
@@ -186,7 +157,6 @@ class PenawaranItemTest extends DuskTestCase
                 $editBtn = "button[onclick=\"openEditModal({$item->id})\"]";
                 $deleteBtn = "button[onclick=\"openDeleteModal({$item->id})\"]";
 
-                // Edit item
                 $browser->visit("/penawaran/{$penawaran->id}/items")
                     ->waitForText('Detail Item Obat Surplus')
                     ->waitUntilMissingText('(Memuat...)')
@@ -197,16 +167,15 @@ class PenawaranItemTest extends DuskTestCase
                     ->type('#edit-jumlah', '45')
                     ->click('#btn-submit-edit')
                     ->waitForText('Detail item obat surplus berhasil diperbarui')
-                    ->assertSeeIn('#items-table-body', '45');
+                    ->waitForTextIn('#items-table-body', '45');
 
-                // Hapus item
                 $browser->waitFor($deleteBtn)
                     ->click($deleteBtn)
                     ->waitFor('#modal-delete-item:not(.hidden)')
                     ->click('#btn-submit-delete')
                     ->waitForText('Detail item obat surplus berhasil dihapus')
-                    ->waitUntilMissingText($obat->nama_obat)
-                    ->assertSee('Belum ada item obat surplus');
+                    ->waitForText('Belum ada item obat surplus')
+                    ->assertDontSeeIn('#items-table-body', $obat->nama_obat);
             });
         } finally {
             PenawaranItem::where('penawaran_id', $penawaran->id)->delete();
