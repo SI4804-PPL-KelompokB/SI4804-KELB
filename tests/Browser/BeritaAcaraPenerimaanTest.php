@@ -158,12 +158,17 @@ class BeritaAcaraPenerimaanTest extends DuskTestCase
     public function test_faskes_peminta_buat_ubah_finalkan_dan_penyedia_dinkes_lihat_riwayat_berita_acara(): void
     {
         $ctx = $this->seedPengirimanDiterima();
+        $trackingUrl = '/pengiriman/' . $ctx['pengiriman']->id . '/tracking';
         $manageUrl = '/pengiriman/' . $ctx['pengiriman']->id . '/berita-acara';
 
-        $this->browse(function (Browser $browser) use ($ctx, $manageUrl) {
-            // 1. Faskes peminta membuat draft Berita Acara (17a) dengan split kondisi Baik & Rusak
+        $this->browse(function (Browser $browser) use ($ctx, $trackingUrl, $manageUrl) {
+            // 1. Faskes peminta klik tombol Berita Acara dari halaman Tracking -> buat draft (17a) dengan split Baik & Rusak
             $browser->loginAs($ctx['peminta'])
-                ->visit($manageUrl)
+                ->visit($trackingUrl)
+                ->waitForText('Surat Jalan SJ-20261219-0002')
+                ->waitForTextIn('#bap-info', 'Barang telah diterima. Berita acara penerimaan dapat dibuat.')
+                ->click('#btn-bap')
+                ->waitForLocation($manageUrl)
                 ->waitForText('SJ-20261219-0002')
                 ->waitFor('#btn-simpan')
                 ->clear('input[data-idx="0"][data-field="qty_diterima"]')
@@ -176,6 +181,7 @@ class BeritaAcaraPenerimaanTest extends DuskTestCase
                 ->click('#btn-simpan')
                 ->waitForText('Draft berita acara penerimaan berhasil dibuat.')
                 ->waitForTextIn('#header-badge', 'Draft')
+                ->assertVisible('#btn-cetak')
                 ->assertSeeIn('#sum-baik', '95')
                 ->assertSeeIn('#sum-rusak', '5');
 
@@ -189,23 +195,26 @@ class BeritaAcaraPenerimaanTest extends DuskTestCase
                 ->waitForTextIn('#sum-baik', '98')
                 ->assertSeeIn('#sum-rusak', '2');
 
-            // 3. Faskes peminta memfinalkan Berita Acara -> data terkunci
+            // 3. Faskes peminta memfinalkan Berita Acara -> data terkunci & tombol Laporkan Obat Bermasalah (PBI-18) muncul
             $browser->click('#btn-finalkan')
                 ->acceptDialog()
                 ->waitForText('Berita acara penerimaan berhasil difinalkan dan data sekarang terkunci.')
                 ->waitForTextIn('#header-badge', 'Final')
+                ->assertVisible('#btn-lapor-bermasalah')
                 ->assertMissing('#panel-aksi:not(.hidden)');
 
-            // 4. Penyedia & Dinkes melihat riwayat (17b) dalam mode read-only
+            // 4. Penyedia & Dinkes melihat riwayat (17b) dan membuka detail lewat tombol "Lihat Detail" dalam mode read-only
             foreach ([$ctx['penyedia'], $ctx['dinkes']] as $viewer) {
                 $browser->loginAs($viewer)
                     ->visit('/berita-acara')
                     ->waitForText('SJ-20261219-0002')
                     ->assertSee('Final')
-                    ->visit($manageUrl)
+                    ->clickLink('Lihat Detail')
+                    ->waitForLocation($manageUrl)
                     ->waitForText('SJ-20261219-0002')
-                    ->assertSeeIn('#header-badge', 'Final')
-                    ->assertMissing('#panel-aksi:not(.hidden)');
+                    ->waitForTextIn('#header-badge', 'Final')
+                    ->assertMissing('#panel-aksi:not(.hidden)')
+                    ->assertMissing('#btn-lapor-bermasalah:not(.hidden)');
             }
         });
     }
