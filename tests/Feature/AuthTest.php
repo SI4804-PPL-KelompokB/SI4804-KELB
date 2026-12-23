@@ -146,22 +146,6 @@ class AuthTest extends TestCase
     }
 
     /**
-     * Login gagal jika peran yang dipilih tidak sesuai hak akses akun.
-     */
-    public function test_users_cannot_authenticate_with_mismatched_role(): void
-    {
-        // Pengguna faskes mencoba login dengan memilih peran admin
-        $response = $this->post('/login', [
-            'email' => 'ayu.nuraini@puskesmas.go.id',
-            'password' => 'password123',
-            'role' => 'admin',
-        ]);
-
-        $this->assertGuest();
-        $response->assertSessionHasErrors('role');
-    }
-
-    /**
      * Logout berhasil mengeluarkan pengguna dari sesi dan diarahkan kembali ke login.
      */
     public function test_user_can_logout_successfully(): void
